@@ -121,7 +121,7 @@ export default function Hero3DShowcase({ artworks, onExplore }: Hero3DShowcasePr
         onMouseMove={handleMouseMove}
         onMouseEnter={() => setExploded(true)}
         onMouseLeave={handleMouseLeave}
-        className="hero-puzzle-stage"
+        className="hero-puzzle-stage hero-puzzle-desktop-only"
         style={{
           position: 'relative',
           width: '100%',
@@ -258,6 +258,7 @@ export default function Hero3DShowcase({ artworks, onExplore }: Hero3DShowcasePr
 
       {/* INTERACTIVE CONTROLS & ARTWORK SWITCHER */}
       <div style={{ textAlign: 'center' }}>
+        <div className="hero-puzzle-desktop-only">
         <span
           style={{
             display: 'block',
@@ -286,6 +287,7 @@ export default function Hero3DShowcase({ artworks, onExplore }: Hero3DShowcasePr
               ? `Now tap another tile to swap · Moves: ${moves}`
               : `Tap any 2 tiles to solve · Moves: ${moves}`}
         </span>
+        </div>
 
         <div style={{ display: 'flex', justifyContent: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
           <button
@@ -295,7 +297,7 @@ export default function Hero3DShowcase({ artworks, onExplore }: Hero3DShowcasePr
               setMoves(0);
               setOrder(makeShuffledOrder());
             }}
-            className="filter-btn"
+            className="filter-btn hero-puzzle-desktop-only"
             style={{ padding: '0.35rem 0.95rem', fontSize: '0.68rem', borderRadius: '999px' }}
           >
             {solved ? 'Play Again' : 'Shuffle'}
@@ -309,7 +311,7 @@ export default function Hero3DShowcase({ artworks, onExplore }: Hero3DShowcasePr
               onMouseLeave={() => setShowPreview(false)}
               onTouchStart={() => setShowPreview(true)}
               onTouchEnd={() => setShowPreview(false)}
-              className="filter-btn"
+              className="filter-btn hero-puzzle-desktop-only"
               style={{ padding: '0.35rem 0.95rem', fontSize: '0.68rem', borderRadius: '999px' }}
             >
               Hold Hint
@@ -323,7 +325,7 @@ export default function Hero3DShowcase({ artworks, onExplore }: Hero3DShowcasePr
                 setSelectedSlot(null);
                 setOrder(Array.from({ length: TOTAL }, (_, i) => i));
               }}
-              className="filter-btn"
+              className="filter-btn hero-puzzle-desktop-only"
               style={{ padding: '0.35rem 0.95rem', fontSize: '0.68rem', borderRadius: '999px' }}
             >
               Solve
@@ -334,7 +336,7 @@ export default function Hero3DShowcase({ artworks, onExplore }: Hero3DShowcasePr
             <button
               type="button"
               onClick={() => setPaintingIdx((i) => (i + 1) % activeList.length)}
-              className="filter-btn"
+              className="filter-btn hero-puzzle-desktop-only"
               style={{ padding: '0.35rem 0.95rem', fontSize: '0.68rem', borderRadius: '999px' }}
             >
               Next Painting ({(paintingIdx % activeList.length) + 1}/{activeList.length})
@@ -345,7 +347,7 @@ export default function Hero3DShowcase({ artworks, onExplore }: Hero3DShowcasePr
             type="button"
             onClick={onExplore}
             className="filter-btn active"
-            style={{ padding: '0.35rem 0.95rem', fontSize: '0.68rem', borderRadius: '999px' }}
+            style={{ padding: '0.5rem 1.4rem', fontSize: '0.74rem', borderRadius: '999px' }}
           >
             View Gallery →
           </button>
@@ -364,10 +366,9 @@ export default function Hero3DShowcase({ artworks, onExplore }: Hero3DShowcasePr
             transform: rotateX(8deg) rotateY(15deg) translateY(-10px);
           }
         }
-        @media (max-width: 768px) {
-          .hero-puzzle-stage {
-            max-width: 300px !important;
-            margin-top: 1rem;
+        @media (max-width: 767px) {
+          .hero-puzzle-desktop-only {
+            display: none !important;
           }
         }
       `}</style>
