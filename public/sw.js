@@ -1,19 +1,33 @@
-const CACHE_NAME = 'mudra-tailor-assets-v1';
+const STATIC_CACHE = 'mudra-static-v2';
+const IMAGE_CACHE = 'mudra-images-v2';
+const FONT_CACHE = 'mudra-fonts-v2';
 
-// Cache images & static assets for fast repeat loads
+// Warm-cache core artwork images right after initial load so Gallery opens instantly
+const PRECACHE_IMAGES = [
+  '/images/hero.jpg',
+  '/images/art-1.webp',
+  '/images/art-2.webp',
+  '/images/art-3.webp',
+  '/images/art-4.webp',
+  '/images/art-5.webp',
+];
+
 self.addEventListener('install', (event) => {
-  event.waitUntil(self.skipWaiting());
+  event.waitUntil(
+    caches
+      .open(IMAGE_CACHE)
+      .then((cache) => Promise.allSettled(PRECACHE_IMAGES.map((url) => cache.add(url))))
+      .then(() => self.skipWaiting())
+  );
 });
 
 self.addEventListener('activate', (event) => {
+  const keep = new Set([STATIC_CACHE, IMAGE_CACHE, FONT_CACHE]);
   event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(
-        keys
-          .filter((key) => key !== CACHE_NAME)
-          .map((key) => caches.delete(key))
-      )
-    ).then(() => self.clients.claim())
+    caches
+      .keys()
+      .then((keys) => Promise.all(keys.filter((k) => !keep.has(k)).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim())
   );
 });
 
@@ -22,23 +36,68 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return;
 
   const url = new URL(request.url);
-  const isSameOrigin = url.origin === self.location.origin;
+
+  // 1. Google Fonts: Stale-While-Revalidate (instant repeat text rendering)
+  if (url.origin === 'https://fonts.googleapis.com' || url.origin === 'https://fonts.gstatic.com') {
+    event.respondWith(
+      caches.open(FONT_CACHE).then(async (cache) => {
+        const cached = await cache.match(request);
+        const networkPromise = fetch(request)
+          .then((res) => {
+            if (res && res.ok) cache.put(request, res.clone());
+            return res;
+          })
+          .catch(() => cached);
+        return cached || networkPromise;
+      })
+    );
+    return;
+  }
+
+  if (url.origin !== self.location.origin) return;
+
+  // 2. Images: Cache-First (0ms artwork loading on repeat visits)
   const isImage =
     request.destination === 'image' ||
-    /\.(png|jpe?g|webp|gif|svg|ico)$/i.test(url.pathname);
-
-  // Cache-first for same-origin artwork & UI images so repeat visits load instantly
-  if (isSameOrigin && isImage) {
+    /\.(webp|png|jpe?g|gif|svg|ico)$/i.test(url.pathname);
+  if (isImage) {
     event.respondWith(
-      caches.open(CACHE_NAME).then(async (cache) => {
+      caches.open(IMAGE_CACHE).then(async (cache) => {
         const cached = await cache.match(request);
         if (cached) return cached;
         const response = await fetch(request);
-        if (response && response.ok) {
-          cache.put(request, response.clone());
-        }
+        if (response && response.ok) cache.put(request, response.clone());
         return response;
       })
+    );
+    return;
+  }
+
+  // 3. Vite hashed JS/CSS bundles: Stale-While-Revalidate
+  if (url.pathname.startsWith('/assets/')) {
+    event.respondWith(
+      caches.open(STATIC_CACHE).then(async (cache) => {
+        const cached = await cache.match(request);
+        if (cached) return cached;
+        const response = await fetch(request);
+        if (response && response.ok) cache.put(request, response.clone());
+        return response;
+      })
+    );
+    return;
+  }
+
+  // 4. HTML navigations: Network-First so new deployments always appear immediately
+  if (request.mode === 'navigate') {
+    event.respondWith(
+      fetch(request)
+        .then((res) => {
+          if (res && res.ok) {
+            caches.open(STATIC_CACHE).then((cache) => cache.put(request, res.clone()));
+          }
+          return res;
+        })
+        .catch(() => caches.match(request))
     );
   }
 });

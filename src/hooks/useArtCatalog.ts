@@ -51,8 +51,21 @@ const initialArtworks: Artwork[] = defaultCatalog.map((art, idx) => ({
   createdAt: 1000 + idx,
 }));
 
+const CATALOG_CACHE_KEY = 'mudra_catalog_cache_v1';
+
+function readCachedCatalog(): Artwork[] {
+  try {
+    const raw = localStorage.getItem(CATALOG_CACHE_KEY);
+    if (!raw) return initialArtworks;
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) && parsed.length > 0 ? (parsed as Artwork[]) : initialArtworks;
+  } catch {
+    return initialArtworks;
+  }
+}
+
 export function useArtCatalog() {
-  const [artworks, setArtworks] = useState<Artwork[]>(initialArtworks);
+  const [artworks, setArtworks] = useState<Artwork[]>(() => readCachedCatalog());
   // Track whether we've seeded + started the real-time listener
   const seededRef = useRef(false);
 
@@ -71,6 +84,11 @@ export function useArtCatalog() {
           const items = snap.docs.map((d) => ({ id: d.id, ...d.data() } as Artwork));
           items.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
           setArtworks(items);
+          try {
+            localStorage.setItem(CATALOG_CACHE_KEY, JSON.stringify(items));
+          } catch {
+            // ignore storage quota errors
+          }
         } else {
           // Only seed if database is completely empty
           try {
