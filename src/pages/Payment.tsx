@@ -5,7 +5,7 @@ import { submitOrder, type SavedOrder } from '@/lib/orderStore';
 import { generateOrderId, safeImageUrl } from '@/lib/security';
 import { useAuth } from '@/lib/AuthContext';
 import { db } from '@/lib/firebase';
-import { doc, getDoc } from 'firebase/firestore';
+import { doc, getDoc, setDoc } from 'firebase/firestore';
 
 interface PaymentProps {
   amount: number;
@@ -27,18 +27,27 @@ export default function Payment({ amount, description, refImage, onDone }: Payme
   // Customer info (auto-filled when signed in with Google)
   const [name, setName] = useState(user?.displayName || '');
   const [email, setEmail] = useState(user?.email || '');
-  const [phone, setPhone] = useState('');
+  const [phone, setPhone] = useState(() => {
+    try {
+      return localStorage.getItem('mudra_user_phone') || '';
+    } catch {
+      return '';
+    }
+  });
   const [utr, setUtr] = useState('');
 
   useEffect(() => {
     if (user) {
       if (!name && user.displayName) setName(user.displayName);
       if (!email && user.email) setEmail(user.email);
-      // Auto-fill saved phone number from user profile
+      // Auto-fill saved phone number from user profile (Firestore + instant localStorage cache)
       getDoc(doc(db, 'users', user.uid))
         .then((snap) => {
           const savedPhone = snap.exists() ? (snap.data()?.phone as string | undefined) : undefined;
-          if (savedPhone && !phone) setPhone(savedPhone);
+          if (savedPhone) {
+            setPhone((prev) => prev || savedPhone);
+            try { localStorage.setItem('mudra_user_phone', savedPhone); } catch {}
+          }
         })
         .catch(() => {});
     }
@@ -64,6 +73,11 @@ export default function Payment({ amount, description, refImage, onDone }: Payme
     if (!user) {
       alert('Please sign in with Google first to place an order.');
       return;
+    }
+    const cleanPhone = phone.trim();
+    if (cleanPhone) {
+      try { localStorage.setItem('mudra_user_phone', cleanPhone); } catch {}
+      setDoc(doc(db, 'users', user.uid), { phone: cleanPhone, displayName: name.trim(), email: user.email }, { merge: true }).catch(() => {});
     }
     setStep('pay');
     window.scrollTo(0, 0);
@@ -269,7 +283,15 @@ export default function Payment({ amount, description, refImage, onDone }: Payme
               <div className="sketch-border" style={{
                 display: 'inline-block', padding: '1rem', backgroundColor: '#fff', borderRadius: '4px'
               }}>
-                <img src={QR_IMAGE} alt="UPI QR Code" style={{ width: '180px', height: '180px', display: 'block', objectFit: 'contain' }} />
+                <img
+                  src={QR_IMAGE}
+                  alt="UPI QR Code"
+                  width={180}
+                  height={180}
+                  decoding="async"
+                  fetchPriority="high"
+                  style={{ width: '180px', height: '180px', display: 'block', objectFit: 'contain' }}
+                />
               </div>
             </div>
 
@@ -325,12 +347,22 @@ export default function Payment({ amount, description, refImage, onDone }: Payme
               </span>
             </div>
 
-            <div style={{ display: 'flex', gap: '0.8rem' }}>
-              <button type="button" onClick={() => setStep('form')} className="btn-border" style={{ borderStyle: 'dashed', flex: '0 0 auto' }}>
-                <span>← Back</span>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.7rem' }}>
+              <button
+                type="submit"
+                className="btn-border"
+                style={{ width: '100%', padding: '0.75rem 1.2rem', fontSize: '0.78rem', backgroundColor: 'var(--charcoal)', color: 'var(--paper-bg)', whiteSpace: 'nowrap' }}
+                disabled={submitting}
+              >
+                <span>{submitting ? 'Saving Order…' : "✓ I've Paid — Submit Order"}</span>
               </button>
-              <button type="submit" className="btn-border" style={{ flex: 1 }} disabled={submitting}>
-                <span>{submitting ? 'Saving Order…' : '✓ I\'ve Paid — Submit Order'}</span>
+              <button
+                type="button"
+                onClick={() => setStep('form')}
+                className="btn-border"
+                style={{ width: '100%', padding: '0.55rem 1.2rem', fontSize: '0.74rem', borderStyle: 'dashed', whiteSpace: 'nowrap' }}
+              >
+                <span>← Back to Details</span>
               </button>
             </div>
 

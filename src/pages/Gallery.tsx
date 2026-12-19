@@ -334,7 +334,7 @@ export default function Gallery({
                   {selectedArtwork.desc || "This custom drawing study explores the intersections of light, shadow, and heavy paper textures. Created personally by Mudra Tailor using a combination of graphite, soft charcoal pencils, and dry brush blending."}
                 </p>
 
-                <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
                   {selectedArtwork.price && (
                     <button
                       onClick={() => {
@@ -342,7 +342,7 @@ export default function Gallery({
                         setSelectedArtwork(null);
                       }}
                       className="btn-border"
-                      style={{ flex: 1, minWidth: '160px', backgroundColor: 'var(--charcoal)', color: 'var(--paper-bg)' }}
+                      style={{ width: '100%', padding: '0.7rem 1.2rem', fontSize: '0.78rem', backgroundColor: 'var(--charcoal)', color: 'var(--paper-bg)', whiteSpace: 'nowrap' }}
                     >
                       <span>Buy Now — ₹{selectedArtwork.price.toLocaleString('en-IN')}</span>
                     </button>
@@ -354,32 +354,34 @@ export default function Gallery({
                       setSelectedArtwork(null);
                     }}
                     className="btn-border"
-                    style={{ flex: 1, minWidth: '160px' }}
+                    style={{ width: '100%', padding: '0.7rem 1.2rem', fontSize: '0.76rem', whiteSpace: 'nowrap' }}
                   >
                     <span>Inquire About This Piece</span>
                   </button>
-                  {onToggleWishlist && (
-                    <button
-                      type="button"
-                      onClick={() => onToggleWishlist(selectedArtwork.id)}
+                  <div style={{ display: 'flex', justifyContent: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+                    {onToggleWishlist && (
+                      <button
+                        type="button"
+                        onClick={() => onToggleWishlist(selectedArtwork.id)}
+                        className="btn-border"
+                        style={{ flex: 1, minWidth: '110px', maxWidth: '180px', padding: '0.55rem 1rem', fontSize: '0.74rem', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '0.4rem', whiteSpace: 'nowrap' }}
+                      >
+                        <Heart
+                          size={15}
+                          fill={wishlist.includes(selectedArtwork.id) ? '#C0392B' : 'none'}
+                          color={wishlist.includes(selectedArtwork.id) ? '#C0392B' : 'currentColor'}
+                        />
+                        <span>{wishlist.includes(selectedArtwork.id) ? 'Saved' : 'Like'}</span>
+                      </button>
+                    )}
+                    <button 
+                      onClick={() => setSelectedArtwork(null)}
                       className="btn-border"
-                      style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}
+                      style={{ flex: 1, minWidth: '110px', maxWidth: '180px', padding: '0.55rem 1rem', fontSize: '0.74rem', borderStyle: 'dashed', whiteSpace: 'nowrap' }}
                     >
-                      <Heart
-                        size={15}
-                        fill={wishlist.includes(selectedArtwork.id) ? '#C0392B' : 'none'}
-                        color={wishlist.includes(selectedArtwork.id) ? '#C0392B' : 'currentColor'}
-                      />
-                      <span>{wishlist.includes(selectedArtwork.id) ? 'Saved' : 'Like'}</span>
+                      <span>Close</span>
                     </button>
-                  )}
-                  <button 
-                    onClick={() => setSelectedArtwork(null)}
-                    className="btn-border"
-                    style={{ borderStyle: 'dashed' }}
-                  >
-                    <span>Close</span>
-                  </button>
+                  </div>
                 </div>
               </div>
             </div>

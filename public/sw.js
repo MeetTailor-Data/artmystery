@@ -1,10 +1,11 @@
-const STATIC_CACHE = 'mudra-static-v2';
-const IMAGE_CACHE = 'mudra-images-v2';
-const FONT_CACHE = 'mudra-fonts-v2';
+const STATIC_CACHE = 'mudra-static-v3';
+const IMAGE_CACHE = 'mudra-images-v3';
+const FONT_CACHE = 'mudra-fonts-v3';
 
-// Warm-cache core artwork images right after initial load so Gallery opens instantly
+// Warm-cache core artwork & QR images right after initial load so Gallery & Payment open instantly
 const PRECACHE_IMAGES = [
   '/images/hero.jpg',
+  '/images/upi-qr.png',
   '/images/art-1.webp',
   '/images/art-2.webp',
   '/images/art-3.webp',

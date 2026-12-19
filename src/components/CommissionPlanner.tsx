@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { db } from '@/lib/firebase';
-import { collection, addDoc, doc, getDoc } from 'firebase/firestore';
+import { collection, addDoc, doc, getDoc, setDoc } from 'firebase/firestore';
 import { useAuth } from '@/lib/AuthContext';
 
 interface CommissionPlannerProps {
@@ -66,7 +66,13 @@ export default function CommissionPlanner({ onSuccess }: CommissionPlannerProps)
   const [refImageBase64, setRefImageBase64] = useState('');
   const [clientName, setClientName] = useState(user?.displayName || '');
   const [clientEmail, setClientEmail] = useState(user?.email || '');
-  const [clientPhone, setClientPhone] = useState('');
+  const [clientPhone, setClientPhone] = useState(() => {
+    try {
+      return localStorage.getItem('mudra_user_phone') || '';
+    } catch {
+      return '';
+    }
+  });
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
@@ -76,7 +82,10 @@ export default function CommissionPlanner({ onSuccess }: CommissionPlannerProps)
       getDoc(doc(db, 'users', user.uid))
         .then((snap) => {
           const savedPhone = snap.exists() ? (snap.data()?.phone as string | undefined) : undefined;
-          if (savedPhone && !clientPhone) setClientPhone(savedPhone);
+          if (savedPhone) {
+            setClientPhone((prev) => prev || savedPhone);
+            try { localStorage.setItem('mudra_user_phone', savedPhone); } catch {}
+          }
         })
         .catch(() => {});
     }
@@ -110,7 +119,16 @@ export default function CommissionPlanner({ onSuccess }: CommissionPlannerProps)
     setSubmitting(true);
 
     const verifiedEmail = (user.email || clientEmail).trim().toLowerCase();
-    const commissionSummary = `Commission – ${medium.name} · ${size.name} · ${frame.name}\nEstimated price: ₹${estPrice.toLocaleString('en-IN')}\nAdvance (50%): ₹${advanceAmount.toLocaleString('en-IN')}\nClient notes: ${desc || 'None'}\nReference file: ${refImageName || 'None'}\nClient: ${clientName} | ${verifiedEmail} | ${clientPhone}`;
+    const cleanPhone = clientPhone.trim();
+    if (cleanPhone) {
+      try { localStorage.setItem('mudra_user_phone', cleanPhone); } catch {}
+      setDoc(
+        doc(db, 'users', user.uid),
+        { phone: cleanPhone, displayName: clientName.trim(), email: verifiedEmail },
+        { merge: true }
+      ).catch(() => {});
+    }
+    const commissionSummary = `Commission – ${medium.name} · ${size.name} · ${frame.name}\nEstimated price: ₹${estPrice.toLocaleString('en-IN')}\nAdvance (50%): ₹${advanceAmount.toLocaleString('en-IN')}\nClient notes: ${desc || 'None'}\nReference file: ${refImageName || 'None'}\nClient: ${clientName} | ${verifiedEmail} | ${cleanPhone}`;
 
     // Save inquiry to Firestore linked to authenticated userId
     try {

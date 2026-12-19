@@ -10,17 +10,17 @@ import Services      from '@/pages/Services';
 import Customization from '@/pages/Customization';
 import About         from '@/pages/About';
 import Contact       from '@/pages/Contact';
+import Payment       from '@/pages/Payment';
+import Login         from '@/pages/Login';
 import { initBrushTrail } from '@/lib/paint';
 import Chatbot  from '@/components/Chatbot';
 import { useArtCatalog } from '@/hooks/useArtCatalog';
 import { AuthProvider } from '@/lib/AuthContext';
 import { useWishlist } from '@/hooks/useWishlist';
 
-// Code-split admin/account/checkout pages for faster initial load
+// Code-split admin/account pages (keep Login/Payment/Gallery instant)
 const Admin   = lazy(() => import('@/pages/Admin'));
-const Payment = lazy(() => import('@/pages/Payment'));
 const Account = lazy(() => import('@/pages/Account'));
-const Login   = lazy(() => import('@/pages/Login'));
 
 gsap.registerPlugin(ScrollTrigger);
 
