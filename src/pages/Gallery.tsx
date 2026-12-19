@@ -80,8 +80,8 @@ export default function Gallery({
   return (
     <div>
       {/* COMPACT FILTER & VIEW BAR */}
-      <div style={{
-        padding: '0.9rem 2.5rem',
+      <div className="gallery-filter-bar" style={{
+        padding: '0.85rem 2rem',
         display: 'flex',
         gap: '0.6rem',
         flexWrap: 'wrap',
@@ -391,6 +391,9 @@ export default function Gallery({
 
       <style>{`
         @media (max-width: 768px) {
+          .gallery-filter-bar {
+            padding: 0.75rem 1rem !important;
+          }
           .hero-artwork-bg svg {
             display: none !important;
           }

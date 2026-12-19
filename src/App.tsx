@@ -5,6 +5,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Nav      from '@/components/Nav';
 import Footer   from '@/components/Footer';
 import Home          from '@/pages/Home';
+import Gallery       from '@/pages/Gallery';
 import Services      from '@/pages/Services';
 import Customization from '@/pages/Customization';
 import About         from '@/pages/About';
@@ -15,8 +16,7 @@ import { useArtCatalog } from '@/hooks/useArtCatalog';
 import { AuthProvider } from '@/lib/AuthContext';
 import { useWishlist } from '@/hooks/useWishlist';
 
-// Code-split heavier pages for faster initial load
-const Gallery = lazy(() => import('@/pages/Gallery'));
+// Code-split admin/account/checkout pages for faster initial load
 const Admin   = lazy(() => import('@/pages/Admin'));
 const Payment = lazy(() => import('@/pages/Payment'));
 const Account = lazy(() => import('@/pages/Account'));
