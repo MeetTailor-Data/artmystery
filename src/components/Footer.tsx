@@ -136,7 +136,7 @@ export default function Footer({ onNav }: Props) {
         paddingTop: '1.5rem',
         borderTop: '1px solid var(--soft-beige)'
       }}>
-        © {currentYear} Mudra Tailor. All rights reserved. Handcrafted digital notebook.
+        © {currentYear} ArtMystery · Mudra Tailor. All rights reserved. Handcrafted digital notebook.
       </div>
 
       <style>{`

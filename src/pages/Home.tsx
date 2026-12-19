@@ -87,7 +87,7 @@ export default function Home({ onNav, artworks }: { onNav: (p: string) => void; 
         {/* Left Side Intro Text */}
         <div style={{ position: 'relative', zIndex: 3 }}>
           <p ref={eyebrowRef} className="eyebrow" style={{ marginBottom: '1.5rem', opacity: 0, transform: 'translateY(15px)' }}>
-            Mudra Tailor — Contemporary Fine Art
+            ArtMystery · Mudra Tailor — Contemporary Fine Art
           </p>
 
           <h1 ref={titleRef} style={{
