@@ -6,6 +6,7 @@ import { generateOrderId, safeImageUrl } from '@/lib/security';
 import { useAuth } from '@/lib/AuthContext';
 import { db } from '@/lib/firebase';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { sendBrowserNotification, getNotificationPermission, requestNotificationPermission, isNotificationSupported } from '@/lib/notifications';
 
 interface PaymentProps {
   amount: number;
@@ -129,6 +130,10 @@ export default function Payment({ amount, description, refImage, onDone }: Payme
       const result = await submitOrder(order);
       setOrderId(result.orderId);
       setCloudSynced(result.syncedToCloud);
+      sendBrowserNotification(
+        'Order Placed!',
+        `Order ${result.orderId} (₹${amount.toLocaleString('en-IN')}) received. We will verify your payment shortly.`
+      );
       setStep('done');
       window.scrollTo(0, 0);
     } catch (err) {
@@ -466,7 +471,17 @@ export default function Payment({ amount, description, refImage, onDone }: Payme
               </div>
             </div>
 
-            <div style={{ display: 'flex', gap: '0.8rem' }}>
+            <div style={{ display: 'flex', gap: '0.8rem', flexWrap: 'wrap' }}>
+              {isNotificationSupported() && getNotificationPermission() === 'default' && (
+                <button
+                  type="button"
+                  onClick={() => requestNotificationPermission()}
+                  className="btn-border"
+                  style={{ width: '100%', padding: '0.6rem 1rem', fontSize: '0.76rem', backgroundColor: '#FEF3E2', borderColor: '#E67E22', color: '#A04000' }}
+                >
+                  <span>Enable Alerts — Know When Payment Is Accepted</span>
+                </button>
+              )}
               <button
                 onClick={() => {
                   // Navigate to order tracking - dispatch event App will catch

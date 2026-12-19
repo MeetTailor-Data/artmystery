@@ -1,10 +1,18 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { collection, doc, getDoc, onSnapshot, query, setDoc, where } from 'firebase/firestore';
-import { Package, MessageSquare, Heart, Settings, LogOut, Printer, CheckCircle, Clock, XCircle } from 'lucide-react';
+import { Package, MessageSquare, Heart, Settings, LogOut, Printer, CheckCircle, Clock, XCircle, Bell, Sparkles } from 'lucide-react';
 import { db } from '@/lib/firebase';
 import { useAuth } from '@/lib/AuthContext';
 import { type SavedOrder } from '@/lib/orderStore';
 import { escapeHtml } from '@/lib/security';
+import {
+  areNotificationsEnabled,
+  getNotificationPermission,
+  isNotificationSupported,
+  requestNotificationPermission,
+  sendBrowserNotification,
+  setNotificationsEnabled,
+} from '@/lib/notifications';
 import type { Artwork } from '@/hooks/useArtCatalog';
 
 interface UserInquiry {
@@ -49,18 +57,22 @@ export default function Account({
   const [inquiries, setInquiries] = useState<UserInquiry[]>([]);
   const [loadingData, setLoadingData] = useState(false);
 
-  // Settings state
+  // Settings & notification state
   const [displayName, setDisplayName] = useState('');
   const [phone, setPhone] = useState('');
   const [savingSettings, setSavingSettings] = useState(false);
   const [settingsMsg, setSettingsMsg] = useState('');
+  const [notifPerm, setNotifPerm] = useState(() => getNotificationPermission());
+  const [notifOn, setNotifOn] = useState(() => areNotificationsEnabled());
+  const prevStatusesRef = useRef<Map<string, string>>(new Map());
+  const initialOrdersLoadedRef = useRef(false);
 
   useEffect(() => {
     if (!user) return;
     setDisplayName(user.displayName || '');
     setLoadingData(true);
 
-    // Real-time orders listener so status updates appear instantly without refresh
+    // Real-time orders listener so status updates appear instantly & trigger browser notifications
     const ordersQuery = query(collection(db, 'orders'), where('userId', '==', user.uid));
     const unsubOrders = onSnapshot(
       ordersQuery,
@@ -71,6 +83,33 @@ export default function Account({
             return { ...data, id: d.id, orderId: data.orderId || d.id };
           })
           .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+
+        // Notify user if an existing order changed status while listening live
+        if (initialOrdersLoadedRef.current) {
+          list.forEach((o) => {
+            const key = o.orderId || o.id;
+            const prevStatus = prevStatusesRef.current.get(key);
+            if (prevStatus && prevStatus !== o.status) {
+              if (o.status === 'confirmed' || o.status === 'payment_received') {
+                sendBrowserNotification('Payment Accepted!', `Order ${key} is confirmed. Mudra will begin your artwork soon.`);
+              } else if (o.status === 'rejected') {
+                sendBrowserNotification('Payment Needs Attention', `Order ${key} could not be verified. Check My Account for details.`);
+              } else if (o.status === 'in_progress') {
+                sendBrowserNotification('Artwork In Progress', `Mudra has started creating your piece for order ${key}.`);
+              } else if (o.status === 'dispatched') {
+                sendBrowserNotification('Order Dispatched!', `Your artwork for order ${key} is on its way.`);
+              } else if (o.status === 'completed') {
+                sendBrowserNotification('Order Completed', `Thank you for collecting with Mudra Tailor (${key}).`);
+              }
+            }
+          });
+        }
+
+        const nextMap = new Map<string, string>();
+        list.forEach((o) => nextMap.set(o.orderId || o.id, o.status));
+        prevStatusesRef.current = nextMap;
+        initialOrdersLoadedRef.current = true;
+
         setOrders(list);
         setLoadingData(false);
       },
@@ -102,6 +141,27 @@ export default function Account({
   }, [user]);
 
   const likedArtworks = artworks.filter((a) => wishlist.includes(a.id));
+
+  // Personalized recommendations based on categories the user liked
+  const likedCategories = Array.from(new Set(likedArtworks.map((a) => a.category)));
+  const recommendedArtworks = artworks
+    .filter((a) => !wishlist.includes(a.id) && (likedCategories.length === 0 ? a.featured : likedCategories.includes(a.category)))
+    .slice(0, 4);
+
+  const handleToggleNotifications = async () => {
+    if (notifPerm !== 'granted') {
+      const granted = await requestNotificationPermission();
+      setNotifPerm(getNotificationPermission());
+      setNotifOn(granted);
+      return;
+    }
+    const next = !notifOn;
+    setNotificationsEnabled(next);
+    setNotifOn(next);
+    if (next) {
+      sendBrowserNotification('Notifications Active', 'You will receive live order and art updates.');
+    }
+  };
 
   const printReceipt = (order: SavedOrder) => {
     const win = window.open('', '_blank');
@@ -333,85 +393,145 @@ export default function Account({
 
       {/* WISHLIST TAB */}
       {tab === 'wishlist' && (
-        likedArtworks.length === 0 ? (
-          <div className="sketch-border" style={{ padding: '3.5rem 2rem', textAlign: 'center', color: 'var(--pencil-gray)' }}>
-            <p style={{ fontFamily: 'var(--font-serif)', fontSize: '1.4rem', marginBottom: '0.5rem', color: 'var(--charcoal)' }}>Your wishlist is empty</p>
-            <p style={{ fontSize: '0.86rem', marginBottom: '1.4rem' }}>Tap the heart icon on any artwork in the Gallery to save what you love.</p>
-            <button type="button" onClick={onGoGallery} className="btn-border"><span>Browse Gallery</span></button>
-          </div>
-        ) : (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(230px, 1fr))', gap: '1.5rem' }}>
-            {likedArtworks.map((art) => (
-              <div key={art.id} className="sketch-border" style={{ padding: '1rem', backgroundColor: 'var(--paper-bg)', display: 'flex', flexDirection: 'column', gap: '0.7rem' }}>
-                <div style={{ aspectRatio: '4 / 3', borderRadius: '8px', overflow: 'hidden', backgroundColor: 'var(--paper-bg-dark)' }}>
-                  {art.image ? (
-                    <img src={art.image} alt={art.title} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                  ) : (
-                    <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.75rem', color: 'var(--pencil-gray)' }}>{art.title}</div>
-                  )}
-                </div>
-                <div>
-                  <strong style={{ fontFamily: 'var(--font-serif)', fontSize: '1.1rem', color: 'var(--charcoal)', display: 'block' }}>{art.title}</strong>
-                  <span style={{ fontSize: '0.74rem', color: 'var(--pencil-gray)' }}>{art.medium}</span>
-                </div>
-                <div style={{ display: 'flex', gap: '0.5rem', marginTop: 'auto' }}>
-                  {art.price && (
-                    <button type="button" onClick={() => onBuyArtwork(art)} className="btn-border" style={{ flex: 1, padding: '0.4rem 0.6rem', fontSize: '0.7rem', backgroundColor: 'var(--charcoal)', color: 'var(--paper-bg)' }}>
-                      <span>Buy ₹{art.price.toLocaleString('en-IN')}</span>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '2.2rem' }}>
+          {likedArtworks.length === 0 ? (
+            <div className="sketch-border" style={{ padding: '3.5rem 2rem', textAlign: 'center', color: 'var(--pencil-gray)' }}>
+              <p style={{ fontFamily: 'var(--font-serif)', fontSize: '1.4rem', marginBottom: '0.5rem', color: 'var(--charcoal)' }}>Your wishlist is empty</p>
+              <p style={{ fontSize: '0.86rem', marginBottom: '1.4rem' }}>Tap the heart icon on any artwork in the Gallery to save what you love.</p>
+              <button type="button" onClick={onGoGallery} className="btn-border"><span>Browse Gallery</span></button>
+            </div>
+          ) : (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(230px, 1fr))', gap: '1.5rem' }}>
+              {likedArtworks.map((art) => (
+                <div key={art.id} className="sketch-border" style={{ padding: '1rem', backgroundColor: 'var(--paper-bg)', display: 'flex', flexDirection: 'column', gap: '0.7rem' }}>
+                  <div style={{ aspectRatio: '4 / 3', borderRadius: '8px', overflow: 'hidden', backgroundColor: 'var(--paper-bg-dark)' }}>
+                    {art.image ? (
+                      <img src={art.image.replace(/^(\/images\/art-\d+)\.png$/i, '$1.webp')} alt={art.title} loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                    ) : (
+                      <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.75rem', color: 'var(--pencil-gray)' }}>{art.title}</div>
+                    )}
+                  </div>
+                  <div>
+                    <strong style={{ fontFamily: 'var(--font-serif)', fontSize: '1.1rem', color: 'var(--charcoal)', display: 'block' }}>{art.title}</strong>
+                    <span style={{ fontSize: '0.74rem', color: 'var(--pencil-gray)' }}>{art.medium}</span>
+                  </div>
+                  <div style={{ display: 'flex', gap: '0.5rem', marginTop: 'auto' }}>
+                    {art.price && (
+                      <button type="button" onClick={() => onBuyArtwork(art)} className="btn-border" style={{ flex: 1, padding: '0.4rem 0.6rem', fontSize: '0.7rem', backgroundColor: 'var(--charcoal)', color: 'var(--paper-bg)' }}>
+                        <span>Buy ₹{art.price.toLocaleString('en-IN')}</span>
+                      </button>
+                    )}
+                    <button type="button" onClick={() => onToggleWishlist(art.id)} className="btn-border" style={{ padding: '0.4rem 0.7rem', fontSize: '0.7rem', borderStyle: 'dashed' }}>
+                      <span>Remove</span>
                     </button>
-                  )}
-                  <button type="button" onClick={() => onToggleWishlist(art.id)} className="btn-border" style={{ padding: '0.4rem 0.7rem', fontSize: '0.7rem', borderStyle: 'dashed' }}>
-                    <span>Remove</span>
-                  </button>
+                  </div>
                 </div>
+              ))}
+            </div>
+          )}
+
+          {/* Personalized Recommendations */}
+          {recommendedArtworks.length > 0 && (
+            <div>
+              <h3 style={{ fontFamily: 'var(--font-serif)', fontSize: '1.5rem', color: 'var(--charcoal)', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                <Sparkles size={18} /> <span>{likedCategories.length > 0 ? 'Picked for You (Based on What You Like)' : 'Featured Recommendations'}</span>
+              </h3>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(210px, 1fr))', gap: '1.2rem' }}>
+                {recommendedArtworks.map((art) => (
+                  <div key={art.id} className="sketch-border-sm" style={{ padding: '0.85rem', backgroundColor: 'var(--paper-bg-dark)', display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
+                    <div style={{ aspectRatio: '4 / 3', borderRadius: '6px', overflow: 'hidden', backgroundColor: 'var(--paper-bg)' }}>
+                      {art.image ? (
+                        <img src={art.image.replace(/^(\/images\/art-\d+)\.png$/i, '$1.webp')} alt={art.title} loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                      ) : (
+                        <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.72rem', color: 'var(--pencil-gray)' }}>{art.title}</div>
+                      )}
+                    </div>
+                    <strong style={{ fontFamily: 'var(--font-serif)', fontSize: '1rem', color: 'var(--charcoal)' }}>{art.title}</strong>
+                    <div style={{ display: 'flex', gap: '0.45rem', marginTop: 'auto' }}>
+                      {art.price && (
+                        <button type="button" onClick={() => onBuyArtwork(art)} className="btn-border" style={{ flex: 1, padding: '0.35rem 0.5rem', fontSize: '0.68rem', backgroundColor: 'var(--charcoal)', color: 'var(--paper-bg)' }}>
+                          <span>Buy ₹{art.price.toLocaleString('en-IN')}</span>
+                        </button>
+                      )}
+                      <button type="button" onClick={() => onToggleWishlist(art.id)} className="btn-border" style={{ padding: '0.35rem 0.65rem', fontSize: '0.68rem' }}>
+                        <span>Like</span>
+                      </button>
+                    </div>
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
-        )
+            </div>
+          )}
+        </div>
       )}
 
       {/* SETTINGS TAB */}
       {tab === 'settings' && (
-        <div className="sketch-border" style={{ maxWidth: '520px', padding: '2rem', backgroundColor: 'var(--paper-bg)' }}>
-          <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: '1.5rem', color: 'var(--charcoal)', marginBottom: '1.2rem' }}>
-            Profile Settings
-          </h2>
-          <form onSubmit={handleSaveSettings} style={{ display: 'flex', flexDirection: 'column', gap: '1.1rem' }}>
-            <div className="form-field">
-              <label htmlFor="acc-name">Display Name</label>
-              <input id="acc-name" type="text" value={displayName} onChange={(e) => setDisplayName(e.target.value)} required />
-            </div>
-            <div className="form-field">
-              <label htmlFor="acc-email">Email (verified)</label>
-              <input id="acc-email" type="email" value={user.email || ''} readOnly style={{ opacity: 0.75, cursor: 'not-allowed' }} />
-            </div>
-            <div className="form-field">
-              <label htmlFor="acc-phone">Saved Phone / WhatsApp</label>
-              <input id="acc-phone" type="tel" placeholder="+91 98765 43210" value={phone} onChange={(e) => setPhone(e.target.value)} />
-            </div>
-            {settingsMsg && (
-              <p style={{ fontSize: '0.8rem', color: '#1E8449' }}>{settingsMsg}</p>
-            )}
-            <div style={{ display: 'flex', gap: '0.8rem', flexWrap: 'wrap', marginTop: '0.4rem' }}>
-              <button type="submit" disabled={savingSettings} className="btn-border" style={{ backgroundColor: 'var(--charcoal)', color: 'var(--paper-bg)' }}>
-                <span>{savingSettings ? 'Saving…' : 'Save Changes'}</span>
-              </button>
-              {user.email && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    resetPassword(user.email!)
-                      .then(() => setSettingsMsg('Password reset link sent to your email.'))
-                      .catch(() => setSettingsMsg('Could not send reset email.'));
-                  }}
-                  className="btn-border"
-                  style={{ borderStyle: 'dashed' }}
-                >
-                  <span>Reset Password</span>
-                </button>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '1.5rem' }}>
+          <div className="sketch-border" style={{ padding: '2rem', backgroundColor: 'var(--paper-bg)' }}>
+            <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: '1.5rem', color: 'var(--charcoal)', marginBottom: '1.2rem' }}>
+              Profile Settings
+            </h2>
+            <form onSubmit={handleSaveSettings} style={{ display: 'flex', flexDirection: 'column', gap: '1.1rem' }}>
+              <div className="form-field">
+                <label htmlFor="acc-name">Display Name</label>
+                <input id="acc-name" type="text" value={displayName} onChange={(e) => setDisplayName(e.target.value)} required />
+              </div>
+              <div className="form-field">
+                <label htmlFor="acc-email">Email (verified)</label>
+                <input id="acc-email" type="email" value={user.email || ''} readOnly style={{ opacity: 0.75, cursor: 'not-allowed' }} />
+              </div>
+              <div className="form-field">
+                <label htmlFor="acc-phone">Saved Phone / WhatsApp</label>
+                <input id="acc-phone" type="tel" placeholder="+91 98765 43210" value={phone} onChange={(e) => setPhone(e.target.value)} />
+              </div>
+              {settingsMsg && (
+                <p style={{ fontSize: '0.8rem', color: '#1E8449' }}>{settingsMsg}</p>
               )}
-            </div>
-          </form>
+              <div style={{ display: 'flex', gap: '0.8rem', flexWrap: 'wrap', marginTop: '0.4rem' }}>
+                <button type="submit" disabled={savingSettings} className="btn-border" style={{ backgroundColor: 'var(--charcoal)', color: 'var(--paper-bg)' }}>
+                  <span>{savingSettings ? 'Saving…' : 'Save Changes'}</span>
+                </button>
+                {user.email && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      resetPassword(user.email!)
+                        .then(() => setSettingsMsg('Password reset link sent to your email.'))
+                        .catch(() => setSettingsMsg('Could not send reset email.'));
+                    }}
+                    className="btn-border"
+                    style={{ borderStyle: 'dashed' }}
+                  >
+                    <span>Reset Password</span>
+                  </button>
+                )}
+              </div>
+            </form>
+          </div>
+
+          {/* Notification Preferences Card */}
+          <div className="sketch-border" style={{ padding: '2rem', backgroundColor: 'var(--paper-bg)', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+            <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: '1.5rem', color: 'var(--charcoal)', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+              <Bell size={18} /> <span>Notifications</span>
+            </h2>
+            <p style={{ fontSize: '0.85rem', color: 'var(--pencil-gray)', lineHeight: 1.6 }}>
+              Get instant alerts when your order is placed, payment is accepted, artwork progresses, or when we have picks tailored to your wishlist.
+            </p>
+            <span style={{ fontSize: '0.74rem', fontWeight: 600, color: notifOn ? '#1E8449' : 'var(--pencil-gray)', textTransform: 'uppercase', letterSpacing: '0.08em' }}>
+              Status: {!isNotificationSupported() ? 'Not Supported' : notifPerm === 'denied' ? 'Blocked in Browser Settings' : notifOn ? 'Active' : 'Off'}
+            </span>
+            {isNotificationSupported() && notifPerm !== 'denied' && (
+              <button
+                type="button"
+                onClick={handleToggleNotifications}
+                className="btn-border"
+                style={{ alignSelf: 'flex-start', backgroundColor: notifOn ? 'transparent' : 'var(--charcoal)', color: notifOn ? 'var(--charcoal)' : 'var(--paper-bg)', marginTop: '0.3rem' }}
+              >
+                <span>{notifPerm !== 'granted' ? 'Enable Notifications' : notifOn ? 'Turn Off Alerts' : 'Turn On Alerts'}</span>
+              </button>
+            )}
+          </div>
         </div>
       )}
     </div>
