@@ -9,7 +9,7 @@ service cloud.firestore {
     // email_verified may be false until verified — do NOT require it if it locks you out.
     function isAdmin() {
       return request.auth != null
-        && request.auth.token.email.lower() == 'artmystery31@gmail.com';
+        && request.auth.token.email.lower() == 'artmystebry31@gmail.com';
     }
 
     // Artworks catalog: public read, admin-only write

@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
-import { Heart } from 'lucide-react';
+import { Heart, Search, X } from 'lucide-react';
 import type { Artwork } from '@/hooks/useArtCatalog';
 import { SketchImagePlaceholder } from '@/pages/Services';
 
@@ -17,6 +17,9 @@ export default function ArcCarousel({ artworks, wishlist = [], onToggleWishlist,
   const [roundIndex, setRoundIndex] = useState(0);
   const [angleDeg, setAngleDeg] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
+  const [mobileQuery, setMobileQuery] = useState('');
+  const [mobileSort, setMobileSort] = useState<'default' | 'price-asc' | 'price-desc' | 'title'>('default');
+  const [mobileLimit, setMobileLimit] = useState(12);
   const [viewportWidth, setViewportWidth] = useState(
     typeof window !== 'undefined' ? window.innerWidth : 1280
   );
@@ -44,6 +47,7 @@ export default function ArcCarousel({ artworks, wishlist = [], onToggleWishlist,
 
   useEffect(() => {
     setRoundIndex(0);
+    setMobileLimit(12);
     angleRef.current = 0;
     velocityRef.current = 0;
     setAngleDeg(0);
@@ -123,191 +127,259 @@ export default function ArcCarousel({ artworks, wishlist = [], onToggleWishlist,
     );
   }
 
-  // ─── MOBILE: CLEAN, ULTRA-FAST NATIVE TOUCH SNAP-SCROLL CAROUSEL ──────────
+  // ─── MOBILE: SCALABLE SEARCH + SORT + 2-COLUMN GRID + LOAD MORE ──────────
   if (isMobile) {
-    return (
-      <div style={{ width: '100%' }}>
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            padding: '0 1.25rem 0.75rem',
-            fontSize: '0.68rem',
-            letterSpacing: '0.1em',
-            textTransform: 'uppercase',
-            color: 'var(--pencil-gray)',
-            fontWeight: 600,
-          }}
-        >
-          <span>Swipe to explore</span>
-          <span>{artworks.length} piece{artworks.length === 1 ? '' : 's'}</span>
-        </div>
+    const q = mobileQuery.trim().toLowerCase();
+    const filteredMobile = artworks.filter((art) => {
+      if (!q) return true;
+      return (
+        (art.title || '').toLowerCase().includes(q) ||
+        (art.medium || '').toLowerCase().includes(q) ||
+        (art.category || '').toLowerCase().includes(q) ||
+        (art.desc || '').toLowerCase().includes(q)
+      );
+    });
 
-        <div
-          className="mobile-snap-track"
-          style={{
-            display: 'flex',
-            gap: '1rem',
-            overflowX: 'auto',
-            overflowY: 'hidden',
-            scrollSnapType: 'x mandatory',
-            WebkitOverflowScrolling: 'touch',
-            padding: '0.25rem 1.25rem 1.25rem',
-            scrollbarWidth: 'none',
-          }}
-        >
-          {artworks.map((art) => (
-            <div
-              key={art.id}
-              onClick={() => onSelect(art)}
+    const sortedMobile = [...filteredMobile].sort((a, b) => {
+      if (mobileSort === 'price-asc') return (a.price ?? Infinity) - (b.price ?? Infinity);
+      if (mobileSort === 'price-desc') return (b.price ?? -1) - (a.price ?? -1);
+      if (mobileSort === 'title') return (a.title || '').localeCompare(b.title || '');
+      return 0;
+    });
+
+    const visibleMobile = sortedMobile.slice(0, mobileLimit);
+
+    return (
+      <div style={{ width: '100%', padding: '0 0.9rem 2rem' }}>
+        {/* Search + Sort Controls */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem', marginBottom: '0.9rem' }}>
+          <div style={{ position: 'relative' }}>
+            <Search
+              size={15}
+              color="var(--pencil-gray)"
+              style={{ position: 'absolute', left: '0.85rem', top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }}
+            />
+            <input
+              type="search"
+              value={mobileQuery}
+              onChange={(e) => {
+                setMobileQuery(e.target.value);
+                setMobileLimit(12);
+              }}
+              placeholder="Search title, medium, style…"
               style={{
-                flex: '0 0 82vw',
-                maxWidth: '320px',
-                scrollSnapAlign: 'center',
-                backgroundColor: 'var(--paper-bg)',
-                padding: '0.85rem',
-                borderRadius: '18px',
+                width: '100%',
+                padding: '0.62rem 2.3rem 0.62rem 2.35rem',
+                fontSize: '0.84rem',
+                borderRadius: '999px',
                 border: '1.5px solid var(--pencil-border)',
-                boxShadow: '0 12px 28px rgba(42, 42, 42, 0.1)',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '0.65rem',
+                backgroundColor: 'var(--paper-bg)',
+                color: 'var(--charcoal)',
+                outline: 'none',
+              }}
+            />
+            {mobileQuery && (
+              <button
+                type="button"
+                aria-label="Clear search"
+                onClick={() => setMobileQuery('')}
+                style={{
+                  position: 'absolute',
+                  right: '0.65rem',
+                  top: '50%',
+                  transform: 'translateY(-50%)',
+                  background: 'none',
+                  border: 'none',
+                  padding: '0.2rem',
+                  color: 'var(--pencil-gray)',
+                  display: 'flex',
+                }}
+              >
+                <X size={15} />
+              </button>
+            )}
+          </div>
+
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
+            <span style={{ fontSize: '0.68rem', color: 'var(--pencil-gray)', letterSpacing: '0.06em', textTransform: 'uppercase', fontWeight: 600 }}>
+              Showing {visibleMobile.length} of {sortedMobile.length}
+            </span>
+
+            <select
+              aria-label="Sort artworks"
+              value={mobileSort}
+              onChange={(e) => setMobileSort(e.target.value as typeof mobileSort)}
+              style={{
+                padding: '0.32rem 0.65rem',
+                fontSize: '0.72rem',
+                borderRadius: '999px',
+                border: '1px solid var(--pencil-border)',
+                backgroundColor: 'var(--paper-bg)',
+                color: 'var(--charcoal)',
+                outline: 'none',
               }}
             >
-              <div style={{ position: 'relative', borderRadius: '12px', overflow: 'hidden' }}>
-                <SketchImagePlaceholder aspect="95%" label={art.title} src={art.image} />
-                {onToggleWishlist && (
-                  <button
-                    type="button"
-                    aria-label={wishlist.includes(art.id) ? 'Remove from wishlist' : 'Save to wishlist'}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onToggleWishlist(art.id);
-                    }}
-                    style={{
-                      position: 'absolute',
-                      top: '0.55rem',
-                      left: '0.55rem',
-                      width: '32px',
-                      height: '32px',
-                      borderRadius: '50%',
-                      border: 'none',
-                      backgroundColor: 'rgba(255, 253, 249, 0.94)',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      boxShadow: '0 2px 8px rgba(0,0,0,0.12)',
-                    }}
-                  >
-                    <Heart
-                      size={15}
-                      fill={wishlist.includes(art.id) ? '#C0392B' : 'none'}
-                      color={wishlist.includes(art.id) ? '#C0392B' : '#2a2a2a'}
-                    />
-                  </button>
-                )}
-                {art.price && (
-                  <span
-                    style={{
-                      position: 'absolute',
-                      top: '0.55rem',
-                      right: '0.55rem',
-                      backgroundColor: 'rgba(255, 253, 249, 0.94)',
-                      color: 'var(--charcoal)',
-                      padding: '0.22rem 0.65rem',
-                      borderRadius: '999px',
-                      fontSize: '0.72rem',
-                      fontWeight: 700,
-                      boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
-                    }}
-                  >
-                    ₹{art.price.toLocaleString('en-IN')}
-                  </span>
-                )}
-              </div>
-
-              <div>
-                <h3
-                  style={{
-                    fontFamily: 'var(--font-serif)',
-                    fontSize: '1.3rem',
-                    fontWeight: 600,
-                    color: 'var(--charcoal)',
-                    lineHeight: 1.2,
-                  }}
-                >
-                  {art.title}
-                </h3>
-                <span
-                  style={{
-                    display: 'block',
-                    fontSize: '0.68rem',
-                    color: 'var(--pencil-gray)',
-                    textTransform: 'uppercase',
-                    letterSpacing: '0.07em',
-                    marginTop: '0.18rem',
-                  }}
-                >
-                  {art.medium}
-                </span>
-                {art.desc && (
-                  <p
-                    style={{
-                      fontSize: '0.8rem',
-                      color: 'var(--pencil-gray)',
-                      lineHeight: 1.45,
-                      marginTop: '0.4rem',
-                      display: '-webkit-box',
-                      WebkitLineClamp: 2,
-                      WebkitBoxOrient: 'vertical',
-                      overflow: 'hidden',
-                    }}
-                  >
-                    {art.desc}
-                  </p>
-                )}
-              </div>
-
-              <div style={{ display: 'flex', gap: '0.55rem', marginTop: 'auto' }}>
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onSelect(art);
-                  }}
-                  className="btn-border"
-                  style={{ flex: 1, padding: '0.55rem 0.8rem', fontSize: '0.72rem' }}
-                >
-                  <span>Details</span>
-                </button>
-                {art.price && (
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onBuy(art);
-                    }}
-                    className="btn-border"
-                    style={{
-                      flex: 1,
-                      padding: '0.55rem 0.8rem',
-                      fontSize: '0.72rem',
-                      backgroundColor: 'var(--charcoal)',
-                      color: 'var(--paper-bg)',
-                    }}
-                  >
-                    <span>Buy Now</span>
-                  </button>
-                )}
-              </div>
-            </div>
-          ))}
+              <option value="default">Sort: Featured</option>
+              <option value="price-asc">Price: Low → High</option>
+              <option value="price-desc">Price: High → Low</option>
+              <option value="title">Name: A → Z</option>
+            </select>
+          </div>
         </div>
 
-        <style>{`
-          .mobile-snap-track::-webkit-scrollbar { display: none; }
-        `}</style>
+        {/* Empty search state */}
+        {visibleMobile.length === 0 ? (
+          <div className="sketch-border" style={{ padding: '2.5rem 1.2rem', textAlign: 'center', color: 'var(--pencil-gray)' }}>
+            <p style={{ fontFamily: 'var(--font-serif)', fontSize: '1.2rem', color: 'var(--charcoal)', marginBottom: '0.4rem' }}>
+              No matching artworks
+            </p>
+            <p style={{ fontSize: '0.8rem', marginBottom: '1rem' }}>
+              Try a different keyword or clear the search.
+            </p>
+            <button type="button" onClick={() => setMobileQuery('')} className="btn-border" style={{ padding: '0.45rem 1.2rem', fontSize: '0.74rem' }}>
+              <span>Clear Search</span>
+            </button>
+          </div>
+        ) : (
+          <>
+            {/* Compact 2-Column Touch Grid */}
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+              {visibleMobile.map((art) => (
+                <div
+                  key={art.id}
+                  onClick={() => onSelect(art)}
+                  style={{
+                    backgroundColor: 'var(--paper-bg)',
+                    padding: '0.55rem',
+                    borderRadius: '14px',
+                    border: '1.2px solid var(--pencil-border)',
+                    boxShadow: '0 6px 16px rgba(42, 42, 42, 0.08)',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '0.45rem',
+                  }}
+                >
+                  <div style={{ position: 'relative', borderRadius: '9px', overflow: 'hidden' }}>
+                    <SketchImagePlaceholder aspect="100%" label={art.title} src={art.image} />
+                    {onToggleWishlist && (
+                      <button
+                        type="button"
+                        aria-label={wishlist.includes(art.id) ? 'Remove from wishlist' : 'Save to wishlist'}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onToggleWishlist(art.id);
+                        }}
+                        style={{
+                          position: 'absolute',
+                          top: '0.35rem',
+                          left: '0.35rem',
+                          width: '26px',
+                          height: '26px',
+                          borderRadius: '50%',
+                          border: 'none',
+                          backgroundColor: 'rgba(255, 253, 249, 0.94)',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                        }}
+                      >
+                        <Heart
+                          size={13}
+                          fill={wishlist.includes(art.id) ? '#C0392B' : 'none'}
+                          color={wishlist.includes(art.id) ? '#C0392B' : '#2a2a2a'}
+                        />
+                      </button>
+                    )}
+                    {art.price && (
+                      <span
+                        style={{
+                          position: 'absolute',
+                          bottom: '0.35rem',
+                          right: '0.35rem',
+                          backgroundColor: 'rgba(255, 253, 249, 0.94)',
+                          color: 'var(--charcoal)',
+                          padding: '0.12rem 0.45rem',
+                          borderRadius: '999px',
+                          fontSize: '0.62rem',
+                          fontWeight: 700,
+                        }}
+                      >
+                        ₹{art.price.toLocaleString('en-IN')}
+                      </span>
+                    )}
+                  </div>
+
+                  <div style={{ minWidth: 0 }}>
+                    <h3
+                      style={{
+                        fontFamily: 'var(--font-serif)',
+                        fontSize: '0.96rem',
+                        fontWeight: 600,
+                        color: 'var(--charcoal)',
+                        lineHeight: 1.2,
+                        whiteSpace: 'nowrap',
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                      }}
+                    >
+                      {art.title}
+                    </h3>
+                    <span
+                      style={{
+                        display: 'block',
+                        fontSize: '0.56rem',
+                        color: 'var(--pencil-gray)',
+                        textTransform: 'uppercase',
+                        letterSpacing: '0.05em',
+                        whiteSpace: 'nowrap',
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                        marginTop: '0.1rem',
+                      }}
+                    >
+                      {art.medium}
+                    </span>
+                  </div>
+
+                  {art.price && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onBuy(art);
+                      }}
+                      className="btn-border"
+                      style={{
+                        marginTop: 'auto',
+                        width: '100%',
+                        padding: '0.35rem 0.5rem',
+                        fontSize: '0.62rem',
+                        backgroundColor: 'var(--charcoal)',
+                        color: 'var(--paper-bg)',
+                      }}
+                    >
+                      <span>Buy Now</span>
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+
+            {/* Load More Button for large catalogs */}
+            {sortedMobile.length > visibleMobile.length && (
+              <div style={{ textAlign: 'center', marginTop: '1.25rem' }}>
+                <button
+                  type="button"
+                  onClick={() => setMobileLimit((n) => n + 12)}
+                  className="btn-border"
+                  style={{ width: '100%', padding: '0.65rem 1.2rem', fontSize: '0.76rem' }}
+                >
+                  <span>Load More ({sortedMobile.length - visibleMobile.length} remaining)</span>
+                </button>
+              </div>
+            )}
+          </>
+        )}
       </div>
     );
   }
