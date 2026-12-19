@@ -25,8 +25,10 @@ export function SketchImagePlaceholder({
     >
       {src ? (
         <img 
-          src={src} 
-          alt={label} 
+          src={src.replace(/^(\/images\/art-\d+)\.png$/i, '$1.webp')} 
+          alt={label}
+          loading="lazy"
+          decoding="async"
           style={{
             position: 'absolute',
             inset: 0,

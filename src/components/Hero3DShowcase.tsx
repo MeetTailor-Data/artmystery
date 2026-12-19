@@ -47,6 +47,7 @@ export default function Hero3DShowcase({ artworks, onExplore }: Hero3DShowcasePr
   const activeList = paintings.length > 0 ? paintings : [fallbackPainting];
   const [paintingIdx, setPaintingIdx] = useState(0);
   const currentArt = activeList[paintingIdx % activeList.length];
+  const puzzleImageUrl = (currentArt.image || '/images/art-1.webp').replace(/^(\/images\/art-\d+)\.png$/i, '$1.webp');
 
   // Tile order: start SCRAMBLED like a real playable game!
   const [order, setOrder] = useState<number[]>(() => makeShuffledOrder());
@@ -223,7 +224,7 @@ export default function Hero3DShowcase({ artworks, onExplore }: Hero3DShowcasePr
                   border: isSelected
                     ? '2.5px solid #C4A47C'
                     : '1.5px solid rgba(42, 42, 42, 0.65)',
-                  backgroundImage: `url(${currentArt.image})`,
+                  backgroundImage: `url(${puzzleImageUrl})`,
                   backgroundSize: `${GRID * 100}% ${GRID * 100}%`,
                   backgroundPosition: `${bgPosX} ${bgPosY}`,
                   backgroundRepeat: 'no-repeat',

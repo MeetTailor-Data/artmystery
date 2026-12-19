@@ -61,45 +61,37 @@ export function useArtCatalog() {
     seededRef.current = true;
 
     let unsub: (() => void) | undefined;
-
     const artworksRef = collection(db, 'artworks');
 
-    // Start real-time listener immediately; seed only if empty
-    const startListener = () => {
-      unsub = onSnapshot(
-        artworksRef,
-        (snap) => {
-          if (!snap.empty) {
-            const items = snap.docs.map((d) => ({ id: d.id, ...d.data() } as Artwork));
-            items.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
-            setArtworks(items);
-          }
-          // If empty, keep showing initialArtworks until seed finishes
-        },
-        (err) => {
-          console.warn('Firestore snapshot error (using local catalog):', err);
-        }
-      );
-    };
-
-    // Check if catalog exists, seed if needed, then start listener
-    getDocs(artworksRef)
-      .then(async (snap) => {
-        if (snap.empty) {
-          // Seed in background; listener will pick up changes as they arrive
-          for (let i = 0; i < defaultCatalog.length; i++) {
-            await addDoc(artworksRef, {
-              ...defaultCatalog[i],
-              createdAt: Date.now() + i,
-            });
+    // Start real-time listener immediately (served from IndexedDB cache in 0ms on repeat visits)
+    unsub = onSnapshot(
+      artworksRef,
+      async (snap) => {
+        if (!snap.empty) {
+          const items = snap.docs.map((d) => ({ id: d.id, ...d.data() } as Artwork));
+          items.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+          setArtworks(items);
+        } else {
+          // Only seed if database is completely empty
+          try {
+            const check = await getDocs(artworksRef);
+            if (check.empty) {
+              for (let i = 0; i < defaultCatalog.length; i++) {
+                await addDoc(artworksRef, {
+                  ...defaultCatalog[i],
+                  createdAt: Date.now() + i,
+                });
+              }
+            }
+          } catch (err) {
+            console.warn('Firestore seeding skipped:', err);
           }
         }
-        startListener();
-      })
-      .catch((err) => {
-        console.warn('Firestore seeding check skipped (using local catalog):', err);
-        startListener();
-      });
+      },
+      (err) => {
+        console.warn('Firestore snapshot error (using local catalog):', err);
+      }
+    );
 
     return () => {
       if (unsub) unsub();
