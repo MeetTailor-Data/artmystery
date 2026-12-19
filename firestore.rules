@@ -1,0 +1,69 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Replace with your real admin email from Firebase Console -> Authentication -> Users
+    // (or replace the email check with: request.auth.uid == 'YOUR_ADMIN_UID')
+    // Note: if you created your admin user manually in Firebase Console,
+    // email_verified may be false until verified — do NOT require it if it locks you out.
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.email.lower() == 'artmystery31@gmail.com';
+    }
+
+    // Artworks catalog: public read, admin-only write
+    match /artworks/{artworkId} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin();
+    }
+
+    // Contact & commission inquiries: authenticated users create (linked to userId), admin manages
+    match /inquiries/{inquiryId} {
+      allow read: if isAdmin()
+        || (request.auth != null && resource.data.userId == request.auth.uid);
+      allow update, delete: if isAdmin();
+      allow create: if request.auth != null
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.name is string
+        && request.resource.data.email is string
+        && request.resource.data.message is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 120
+        && request.resource.data.email.size() <= 200
+        && request.resource.data.message.size() <= 5000;
+    }
+
+    // Orders (PRIVATE per user account — prevents Order ID leaks):
+    // - Signed-in customers can ONLY read their own orders (userId == auth.uid)
+    // - Admin can read/list/create/update/delete ALL orders
+    // - Customers can only create pending orders attached to their own userId
+    match /orders/{orderId} {
+      allow read: if isAdmin()
+        || (request.auth != null && resource.data.userId == request.auth.uid);
+      allow create: if isAdmin() || (request.auth != null
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.orderId == orderId
+        && request.resource.data.status == 'pending_verification'
+        && request.resource.data.amount is number
+        && request.resource.data.amount > 0
+        && request.resource.data.customerEmail is string
+        && request.resource.data.customerName is string
+        && request.resource.data.utrReference is string
+        && request.resource.data.utrReference.size() >= 8
+        && request.resource.data.utrReference.size() <= 30);
+      allow update, delete: if isAdmin();
+    }
+
+    // User profile & wishlist (private per user)
+    match /users/{userId} {
+      allow read, write: if isAdmin()
+        || (request.auth != null && request.auth.uid == userId);
+    }
+
+    // Deny everything else by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
