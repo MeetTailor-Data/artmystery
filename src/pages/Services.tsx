@@ -1,6 +1,5 @@
 import { useEffect } from 'react';
 import { gsap } from 'gsap';
-import PaintCanvas from '@/components/PaintCanvas';
 
 // Sketchy cross-hatch image placeholder
 export function SketchImagePlaceholder({ 
@@ -186,49 +185,22 @@ export default function Services({ onNav }: { onNav: (p: string) => void }) {
 
   return (
     <div>
-      {/* PAGE HERO */}
-      <section className="notebook-grid" style={{
-        position: 'relative',
-        minHeight: '35vh',
-        display: 'flex',
-        alignItems: 'flex-end',
-        padding: '3rem 4rem 3rem',
-        borderBottom: '2px solid var(--pencil-border)',
-        overflow: 'hidden',
-      }}>
-        {/* Dynamic watercolor blobs & palette sketch */}
-        <div className="hero-artwork-bg" style={{
-          position: 'absolute',
-          top: 0,
-          right: 0,
-          width: '45%',
-          height: '100%',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          pointerEvents: 'none',
-          zIndex: 1,
+      {/* CLEAN CENTERED TEXT HEADING */}
+      <div style={{ textAlign: 'center', padding: '2.6rem 1.5rem 0.5rem' }}>
+        <p className="eyebrow" style={{ marginBottom: '0.5rem' }}>Creative Offerings &amp; Process</p>
+        <h1 style={{
+          fontFamily: "var(--font-serif)",
+          fontSize: 'clamp(2.4rem, 5.5vw, 3.8rem)',
+          fontWeight: 300,
+          lineHeight: 1.05,
+          color: 'var(--charcoal)',
+          overflow: 'hidden'
         }}>
-          <PaintCanvas count={3} opacity={0.15} colors={['#C4A47C', '#7A4D2B', '#E2CCBA']} />
-          <svg style={{ width: '120px', height: '120px', opacity: 0.12 }} viewBox="0 0 24 24" fill="none" stroke="var(--charcoal)" strokeWidth="1.2">
-            <path strokeLinecap="round" strokeLinejoin="round" d="M9.53 16.122a3 3 0 0 0-3.078-3.078a3 3 0 0 0-3.078 3.078c0 1.621 1.258 2.96 2.832 3.064M21 12c0 4.97-4.03 9-9 9s-9-4.03-9-9s4.03-9 9-9c2.12 0 4.07.73 5.61 1.96M12 7c.55 0 1-.45 1-1s-.45-1-1-1s-1 .45-1 1s.45 1 1 1ZM7.5 10.5c.55 0 1-.45 1-1s-.45-1-1-1s-1 .45-1 1s.45 1 1 1ZM16.5 10.5c.55 0 1-.45 1-1s-.45-1-1-1s-1 .45-1 1s.45 1 1 1ZM18 15a1.5 1.5 0 1 1-3 0a1.5 1.5 0 0 1 3 0Z" />
-          </svg>
-        </div>
-
-        <div style={{ position: 'relative', zIndex: 2 }}>
-          <p className="eyebrow" style={{ marginBottom: '0.8rem' }}>Creative Offerings & Process</p>
-          <h1 style={{
-            fontFamily: "var(--font-serif)",
-            fontSize: 'clamp(3rem, 7vw, 6rem)',
-            fontWeight: 300,
-            lineHeight: 0.95,
-            overflow: 'hidden'
-          }}>
-            <span className="srv-h1-line" style={{ display: 'block', transform: 'translateY(110%)' }}>Artistic</span>
-            <span className="srv-h1-line" style={{ display: 'block', transform: 'translateY(110%)', fontStyle: 'italic', color: 'var(--pencil-gray)' }}>Services</span>
-          </h1>
-        </div>
-      </section>
+          <span className="srv-h1-line" style={{ display: 'inline-block', transform: 'translateY(110%)' }}>
+            Artistic <em style={{ fontStyle: 'italic', color: 'var(--pencil-gray)' }}>Services</em>
+          </span>
+        </h1>
+      </div>
 
       {/* SERVICES CARDS */}
       <section className="section-padding" style={{ maxWidth: 1200, margin: '0 auto' }}>
