@@ -6,66 +6,62 @@ interface Hero3DShowcaseProps {
   onExplore: () => void;
 }
 
-const GRID = 3;
-const TOTAL = GRID * GRID; // 9 3D puzzle tiles
-
-function isSolvedOrder(order: number[]): boolean {
-  return order.every((val, idx) => val === idx);
-}
-
-function makeShuffledOrder(): number[] {
-  const arr = Array.from({ length: TOTAL }, (_, i) => i);
-  // Real Fisher-Yates shuffle (guaranteed not already solved)
-  for (let attempt = 0; attempt < 10; attempt++) {
-    for (let i = arr.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [arr[i], arr[j]] = [arr[j], arr[i]];
-    }
-    if (!isSolvedOrder(arr)) return arr;
-  }
-  [arr[0], arr[1]] = [arr[1], arr[0]];
-  return arr;
+function toWebp(src: string | undefined): string {
+  return (src || '/images/art-1.webp').replace(/^(\/images\/art-\d+)\.png$/i, '$1.webp');
 }
 
 export default function Hero3DShowcase({ artworks, onExplore }: Hero3DShowcaseProps) {
   const containerRef = useRef<HTMLDivElement>(null);
 
-  // Pick up to 3 paintings/drawings for the 3D puzzle object (prefer art-* images, never hero.jpg)
-  const paintings = artworks.filter(
-    (a) => a.image && !a.image.includes('hero.jpg')
-  ).slice(0, 3);
+  const paintings = artworks
+    .filter((a) => a.image && !a.image.includes('hero.jpg'))
+    .slice(0, 4);
 
-  const fallbackPainting = {
-    id: 'fallback-art',
-    title: 'Golden Dusk',
-    category: 'paintings',
-    medium: 'Oil on Canvas',
-    featured: true,
-    image: '/images/art-1.png',
-  };
+  const fallbackList: Artwork[] = [
+    {
+      id: 'fallback-1',
+      title: 'Golden Dusk',
+      category: 'paintings',
+      medium: 'Oil on Canvas · 90×120cm',
+      featured: true,
+      image: '/images/art-1.webp',
+      price: 18500,
+    },
+    {
+      id: 'fallback-2',
+      title: 'The Old Elder',
+      category: 'portraits',
+      medium: 'Charcoal on Paper · 50×65cm',
+      featured: true,
+      image: '/images/art-2.webp',
+      price: 12000,
+    },
+    {
+      id: 'fallback-3',
+      title: 'Into the Canopy',
+      category: 'paintings',
+      medium: 'Acrylic on Canvas · 70×90cm',
+      featured: true,
+      image: '/images/art-3.webp',
+      price: 15500,
+    },
+  ];
 
-  const activeList = paintings.length > 0 ? paintings : [fallbackPainting];
-  const [paintingIdx, setPaintingIdx] = useState(0);
-  const currentArt = activeList[paintingIdx % activeList.length];
-  const puzzleImageUrl = (currentArt.image || '/images/art-1.webp').replace(/^(\/images\/art-\d+)\.png$/i, '$1.webp');
+  const deck = paintings.length > 0 ? paintings : fallbackList;
+  const [activeIdx, setActiveIdx] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const [tilt, setTilt] = useState({ rx: -4, ry: 7, glareX: 35, glareY: 28, hovering: false });
 
-  // Tile order: start SCRAMBLED like a real playable game!
-  const [order, setOrder] = useState<number[]>(() => makeShuffledOrder());
-  const [selectedSlot, setSelectedSlot] = useState<number | null>(null);
-  const [moves, setMoves] = useState(0);
-  const [showPreview, setShowPreview] = useState(false);
-  const [exploded, setExploded] = useState(false);
-  const [tilt, setTilt] = useState({ rx: 14, ry: -18, hovering: false });
-
-  // Re-scramble cleanly when switching paintings
+  // Gentle auto-cycle through paintings when not hovered
   useEffect(() => {
-    setSelectedSlot(null);
-    setMoves(0);
-    setShowPreview(false);
-    setOrder(makeShuffledOrder());
-  }, [paintingIdx]);
+    if (paused || deck.length <= 1) return;
+    const id = setInterval(() => {
+      setActiveIdx((i) => (i + 1) % deck.length);
+    }, 4200);
+    return () => clearInterval(id);
+  }, [paused, deck.length]);
 
-  const solved = isSolvedOrder(order);
+  const currentArt = deck[activeIdx % deck.length];
 
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
     const el = containerRef.current;
@@ -74,33 +70,17 @@ export default function Hero3DShowcase({ artworks, onExplore }: Hero3DShowcasePr
     const px = (e.clientX - rect.left) / rect.width;
     const py = (e.clientY - rect.top) / rect.height;
     setTilt({
-      rx: (0.5 - py) * 26 + 8,
-      ry: (px - 0.5) * 32,
+      rx: (0.5 - py) * 14,
+      ry: (px - 0.5) * 18,
+      glareX: Math.round(px * 100),
+      glareY: Math.round(py * 100),
       hovering: true,
     });
   };
 
   const handleMouseLeave = () => {
-    setTilt({ rx: 14, ry: -18, hovering: false });
-    setExploded(false);
-  };
-
-  const handleTileClick = (slotIndex: number) => {
-    if (selectedSlot === null) {
-      setSelectedSlot(slotIndex);
-      return;
-    }
-    if (selectedSlot === slotIndex) {
-      setSelectedSlot(null);
-      return;
-    }
-    setOrder((prev) => {
-      const next = [...prev];
-      [next[selectedSlot], next[slotIndex]] = [next[slotIndex], next[selectedSlot]];
-      return next;
-    });
-    setMoves((m) => m + 1);
-    setSelectedSlot(null);
+    setPaused(false);
+    setTilt({ rx: -4, ry: 7, glareX: 35, glareY: 28, hovering: false });
   };
 
   return (
@@ -111,263 +91,266 @@ export default function Hero3DShowcase({ artworks, onExplore }: Hero3DShowcasePr
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
-        gap: '1.3rem',
+        gap: '1.4rem',
         userSelect: 'none',
       }}
     >
-      {/* 3D STAGE */}
+      {/* 3D FLOATING PAINTING DECK (Desktop/Tablet only) */}
       <div
         ref={containerRef}
+        onMouseEnter={() => setPaused(true)}
         onMouseMove={handleMouseMove}
-        onMouseEnter={() => setExploded(true)}
         onMouseLeave={handleMouseLeave}
-        className="hero-puzzle-stage hero-puzzle-desktop-only"
+        className="hero-deck-stage hero-deck-desktop-only"
         style={{
           position: 'relative',
           width: '100%',
-          aspectRatio: '1 / 1',
           maxWidth: '390px',
+          aspectRatio: '4 / 4.35',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          perspective: '1100px',
+          perspective: '1200px',
         }}
       >
-        {/* Soft warm floor shadow beneath floating 3D puzzle */}
+        {/* Warm ambient spotlight behind paintings */}
         <div
           aria-hidden="true"
           style={{
             position: 'absolute',
-            bottom: '4%',
-            width: '72%',
-            height: '18%',
+            inset: '8% 4%',
             borderRadius: '50%',
-            background: 'radial-gradient(ellipse at center, rgba(42, 42, 42, 0.24), transparent 72%)',
+            background: 'radial-gradient(circle, rgba(196, 164, 124, 0.3) 0%, transparent 72%)',
+            filter: 'blur(22px)',
+            pointerEvents: 'none',
+          }}
+        />
+
+        {/* Soft floor shadow */}
+        <div
+          aria-hidden="true"
+          style={{
+            position: 'absolute',
+            bottom: '1%',
+            width: '74%',
+            height: '14%',
+            borderRadius: '50%',
+            background: 'radial-gradient(ellipse at center, rgba(42, 42, 42, 0.22), transparent 72%)',
             filter: 'blur(12px)',
-            transform: 'rotateX(75deg)',
             pointerEvents: 'none',
           }}
         />
 
-        {/* Ambient ochre glow */}
+        {/* Stacked 3D museum-framed paintings */}
         <div
-          aria-hidden="true"
-          style={{
-            position: 'absolute',
-            inset: '10%',
-            borderRadius: '50%',
-            background: 'radial-gradient(circle, rgba(196, 164, 124, 0.28) 0%, transparent 70%)',
-            filter: 'blur(20px)',
-            pointerEvents: 'none',
-          }}
-        />
-
-        {/* 3D Tilting Grid Container */}
-        <div
-          className={tilt.hovering ? '' : 'hero-puzzle-float'}
+          className={tilt.hovering ? '' : 'hero-deck-float'}
           style={{
             position: 'relative',
-            width: '82%',
-            height: '82%',
+            width: '84%',
+            height: '88%',
             transformStyle: 'preserve-3d',
             transform: `rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg)`,
             transition: tilt.hovering
               ? 'transform 0.14s ease-out'
               : 'transform 0.8s cubic-bezier(0.22, 1, 0.36, 1)',
-            display: 'grid',
-            gridTemplateColumns: `repeat(${GRID}, 1fr)`,
-            gridTemplateRows: `repeat(${GRID}, 1fr)`,
-            gap: solved ? '2px' : exploded ? '12px' : '5px',
           }}
         >
-          {/* Rear backing plate in -Z space */}
-          <div
-            aria-hidden="true"
-            style={{
-              position: 'absolute',
-              inset: '-10px',
-              borderRadius: '18px',
-              border: '1.5px dashed rgba(122, 77, 43, 0.45)',
-              backgroundColor: 'rgba(241, 233, 220, 0.3)',
-              transform: 'translateZ(-34px)',
-              pointerEvents: 'none',
-            }}
-          />
-
-          {order.map((pieceIndex, slotIndex) => {
-            const displayIndex = showPreview ? slotIndex : pieceIndex;
-            const origRow = Math.floor(displayIndex / GRID);
-            const origCol = displayIndex % GRID;
-            const slotRow = Math.floor(slotIndex / GRID);
-            const slotCol = slotIndex % GRID;
-
-            const isSelected = selectedSlot === slotIndex;
-            // Subtle stepped Z-depth wave so it reads unmistakably as a 3D sculptural object
-            const waveZ = exploded
-              ? ((slotRow + slotCol) % 2 === 0 ? 28 : 14) + (pieceIndex === 4 ? 18 : 0)
-              : (pieceIndex === 4 ? 12 : (slotRow === 1 || slotCol === 1 ? 6 : 0));
-
-            const zOffset = isSelected ? waveZ + 32 : waveZ;
-            const bgPosX = `${(origCol / (GRID - 1)) * 100}%`;
-            const bgPosY = `${(origRow / (GRID - 1)) * 100}%`;
+          {deck.map((art, idx) => {
+            const pos = (idx - activeIdx + deck.length) % deck.length;
+            const isFront = pos === 0;
+            const translateX = pos === 0 ? 0 : pos === 1 ? 26 : pos === 2 ? -24 : 10;
+            const translateY = pos * 6;
+            const translateZ = -pos * 34;
+            const rotateZ = pos === 0 ? 0 : pos === 1 ? 5.5 : pos === 2 ? -5 : 2;
+            const scale = Math.max(0.84, 1 - pos * 0.055);
+            const opacity = pos > 2 ? 0 : 1 - pos * 0.16;
 
             return (
-              <button
-                key={slotIndex}
-                type="button"
-                onClick={() => handleTileClick(slotIndex)}
-                aria-label={`Puzzle tile ${slotIndex + 1}`}
+              <div
+                key={art.id}
+                onClick={() => (isFront ? onExplore() : setActiveIdx(idx))}
                 style={{
-                  position: 'relative',
-                  padding: 0,
-                  borderRadius: '9px',
-                  border: isSelected
-                    ? '2.5px solid #C4A47C'
-                    : '1.5px solid rgba(42, 42, 42, 0.65)',
-                  backgroundImage: `url(${puzzleImageUrl})`,
-                  backgroundSize: `${GRID * 100}% ${GRID * 100}%`,
-                  backgroundPosition: `${bgPosX} ${bgPosY}`,
-                  backgroundRepeat: 'no-repeat',
-                  backgroundColor: 'var(--paper-bg-dark)',
-                  transformStyle: 'preserve-3d',
-                  transform: `translateZ(${zOffset}px) ${isSelected ? 'scale(1.06)' : 'scale(1)'}`,
-                  transition: 'transform 0.4s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, box-shadow 0.3s ease',
-                  boxShadow: isSelected
-                    ? '0 22px 38px rgba(42, 42, 42, 0.36), 0 0 0 3px rgba(196, 164, 124, 0.45)'
-                    : '5px 8px 0 #2e2924, 0 14px 24px rgba(42, 42, 42, 0.22)',
+                  position: 'absolute',
+                  inset: 0,
+                  padding: '13px',
+                  borderRadius: '18px',
+                  background: 'linear-gradient(145deg, #fffdf9, #f1e8da)',
+                  border: isFront ? '1.5px solid var(--charcoal)' : '1px solid var(--soft-beige)',
+                  boxShadow: isFront
+                    ? '0 30px 64px rgba(42, 42, 42, 0.24), inset 0 1px 0 rgba(255,255,255,0.9)'
+                    : '0 16px 34px rgba(42, 42, 42, 0.14)',
+                  transform: `translate3d(${translateX}px, ${translateY}px, ${translateZ}px) rotate(${rotateZ}deg) scale(${scale})`,
+                  opacity,
+                  zIndex: deck.length - pos,
                   cursor: 'pointer',
+                  transition:
+                    'transform 0.7s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.55s ease, box-shadow 0.4s ease',
                   overflow: 'hidden',
                 }}
               >
-                {/* Crisp inner highlight edge for realistic 3D block feel */}
-                <span
-                  aria-hidden="true"
+                <div
                   style={{
-                    position: 'absolute',
-                    inset: 0,
-                    borderRadius: '7px',
-                    boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.45), inset 0 -2px 6px rgba(0,0,0,0.18)',
-                    pointerEvents: 'none',
+                    position: 'relative',
+                    width: '100%',
+                    height: '100%',
+                    borderRadius: '11px',
+                    overflow: 'hidden',
+                    backgroundColor: 'var(--paper-bg-dark)',
                   }}
-                />
-              </button>
+                >
+                  <img
+                    src={toWebp(art.image)}
+                    alt={art.title}
+                    decoding="async"
+                    style={{
+                      width: '100%',
+                      height: '100%',
+                      objectFit: 'cover',
+                      display: 'block',
+                      transform: isFront && tilt.hovering ? 'scale(1.04)' : 'scale(1)',
+                      transition: 'transform 0.5s cubic-bezier(0.22, 1, 0.36, 1)',
+                    }}
+                  />
+
+                  {/* Dynamic light sheen on the active painting */}
+                  {isFront && (
+                    <div
+                      aria-hidden="true"
+                      style={{
+                        position: 'absolute',
+                        inset: 0,
+                        background: `radial-gradient(circle at ${tilt.glareX}% ${tilt.glareY}%, rgba(255,255,255,0.24) 0%, transparent 55%)`,
+                        pointerEvents: 'none',
+                      }}
+                    />
+                  )}
+
+                  {/* Minimal museum caption overlay on the front painting */}
+                  {isFront && (
+                    <div
+                      style={{
+                        position: 'absolute',
+                        left: 0,
+                        right: 0,
+                        bottom: 0,
+                        padding: '2.4rem 1rem 0.9rem',
+                        background: 'linear-gradient(to top, rgba(20, 16, 13, 0.78), transparent)',
+                        color: '#fffdf9',
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'flex-end',
+                        gap: '0.6rem',
+                      }}
+                    >
+                      <div style={{ textAlign: 'left', minWidth: 0 }}>
+                        <span
+                          style={{
+                            display: 'block',
+                            fontFamily: 'var(--font-serif)',
+                            fontSize: '1.25rem',
+                            fontWeight: 500,
+                            lineHeight: 1.1,
+                            whiteSpace: 'nowrap',
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis',
+                          }}
+                        >
+                          {art.title}
+                        </span>
+                        <span
+                          style={{
+                            fontSize: '0.6rem',
+                            letterSpacing: '0.1em',
+                            textTransform: 'uppercase',
+                            opacity: 0.85,
+                          }}
+                        >
+                          {art.medium}
+                        </span>
+                      </div>
+                      {art.price && (
+                        <span
+                          style={{
+                            fontSize: '0.72rem',
+                            fontWeight: 700,
+                            padding: '0.25rem 0.65rem',
+                            borderRadius: '999px',
+                            backgroundColor: 'rgba(255, 253, 249, 0.92)',
+                            color: '#1f1914',
+                            flexShrink: 0,
+                          }}
+                        >
+                          ₹{art.price.toLocaleString('en-IN')}
+                        </span>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </div>
             );
           })}
         </div>
       </div>
 
-      {/* INTERACTIVE CONTROLS & ARTWORK SWITCHER */}
-      <div style={{ textAlign: 'center' }}>
-        <div className="hero-puzzle-desktop-only">
-        <span
-          style={{
-            display: 'block',
-            fontFamily: 'var(--font-serif)',
-            fontSize: '1.1rem',
-            fontWeight: 600,
-            color: 'var(--charcoal)',
-          }}
-        >
-          {currentArt.title}
-        </span>
-        <span
-          style={{
-            display: 'block',
-            fontSize: '0.68rem',
-            letterSpacing: '0.1em',
-            textTransform: 'uppercase',
-            color: solved ? '#1E8449' : 'var(--pencil-gray)',
-            fontWeight: solved ? 700 : 500,
-            marginBottom: '0.75rem',
-          }}
-        >
-          {solved
-            ? `Solved in ${moves} move${moves === 1 ? '' : 's'}! Great eye`
-            : selectedSlot !== null
-              ? `Now tap another tile to swap · Moves: ${moves}`
-              : `Tap any 2 tiles to solve · Moves: ${moves}`}
-        </span>
-        </div>
+      {/* DOT INDICATORS + VIEW GALLERY BUTTON */}
+      <div style={{ textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.85rem' }}>
+        {deck.length > 1 && (
+          <div className="hero-deck-desktop-only" style={{ display: 'flex', gap: '0.45rem', alignItems: 'center' }}>
+            {deck.map((art, i) => (
+              <button
+                key={art.id}
+                type="button"
+                aria-label={`Show ${art.title}`}
+                onClick={() => setActiveIdx(i)}
+                style={{
+                  width: i === activeIdx ? '24px' : '8px',
+                  height: '8px',
+                  borderRadius: '999px',
+                  border: 'none',
+                  padding: 0,
+                  cursor: 'pointer',
+                  backgroundColor: i === activeIdx ? 'var(--charcoal)' : 'var(--soft-beige)',
+                  transition: 'width 0.3s ease, background-color 0.3s ease',
+                }}
+              />
+            ))}
+          </div>
+        )}
 
-        <div style={{ display: 'flex', justifyContent: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-          <button
-            type="button"
-            onClick={() => {
-              setSelectedSlot(null);
-              setMoves(0);
-              setOrder(makeShuffledOrder());
+        <button
+          type="button"
+          onClick={onExplore}
+          className="filter-btn active"
+          style={{ padding: '0.52rem 1.5rem', fontSize: '0.74rem', borderRadius: '999px' }}
+        >
+          View Gallery →
+        </button>
+
+        {currentArt && (
+          <span
+            className="hero-deck-desktop-only"
+            style={{
+              fontSize: '0.64rem',
+              letterSpacing: '0.12em',
+              textTransform: 'uppercase',
+              color: 'var(--pencil-gray)',
             }}
-            className="filter-btn hero-puzzle-desktop-only"
-            style={{ padding: '0.35rem 0.95rem', fontSize: '0.68rem', borderRadius: '999px' }}
           >
-            {solved ? 'Play Again' : 'Shuffle'}
-          </button>
-
-          {!solved && (
-            <button
-              type="button"
-              onMouseDown={() => setShowPreview(true)}
-              onMouseUp={() => setShowPreview(false)}
-              onMouseLeave={() => setShowPreview(false)}
-              onTouchStart={() => setShowPreview(true)}
-              onTouchEnd={() => setShowPreview(false)}
-              className="filter-btn hero-puzzle-desktop-only"
-              style={{ padding: '0.35rem 0.95rem', fontSize: '0.68rem', borderRadius: '999px' }}
-            >
-              Hold Hint
-            </button>
-          )}
-
-          {!solved && (
-            <button
-              type="button"
-              onClick={() => {
-                setSelectedSlot(null);
-                setOrder(Array.from({ length: TOTAL }, (_, i) => i));
-              }}
-              className="filter-btn hero-puzzle-desktop-only"
-              style={{ padding: '0.35rem 0.95rem', fontSize: '0.68rem', borderRadius: '999px' }}
-            >
-              Solve
-            </button>
-          )}
-
-          {activeList.length > 1 && (
-            <button
-              type="button"
-              onClick={() => setPaintingIdx((i) => (i + 1) % activeList.length)}
-              className="filter-btn hero-puzzle-desktop-only"
-              style={{ padding: '0.35rem 0.95rem', fontSize: '0.68rem', borderRadius: '999px' }}
-            >
-              Next Painting ({(paintingIdx % activeList.length) + 1}/{activeList.length})
-            </button>
-          )}
-
-          <button
-            type="button"
-            onClick={onExplore}
-            className="filter-btn active"
-            style={{ padding: '0.5rem 1.4rem', fontSize: '0.74rem', borderRadius: '999px' }}
-          >
-            View Gallery →
-          </button>
-        </div>
+            Original Fine Art · Click painting to explore
+          </span>
+        )}
       </div>
 
       <style>{`
-        .hero-puzzle-float {
-          animation: puzzleFloat3D 6.5s ease-in-out infinite;
+        .hero-deck-float {
+          animation: heroDeckFloat 6.5s ease-in-out infinite;
         }
-        @keyframes puzzleFloat3D {
-          0%, 100% {
-            transform: rotateX(13deg) rotateY(-17deg) translateY(0px);
-          }
-          50% {
-            transform: rotateX(8deg) rotateY(15deg) translateY(-10px);
-          }
+        @keyframes heroDeckFloat {
+          0%, 100% { transform: rotateX(-3deg) rotateY(6deg) translateY(0px); }
+          50% { transform: rotateX(3deg) rotateY(-5deg) translateY(-9px); }
         }
         @media (max-width: 767px) {
-          .hero-puzzle-desktop-only {
+          .hero-deck-desktop-only {
             display: none !important;
           }
         }
