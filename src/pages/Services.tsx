@@ -79,6 +79,7 @@ const servicesList = [
     title: 'Custom Portrait',
     desc: 'An intimate portrait study of individuals or families, translating expressions and characters using fine pencil work or layered oil paints.',
     aspect: '65%',
+    image: '/images/art-2.webp',
     icon: (
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="w-8 h-8 text-charcoal">
         <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z" />
@@ -89,6 +90,7 @@ const servicesList = [
     title: 'Canvas Painting',
     desc: 'Bespoke fine art paintings created on high-grade linen canvas, rendered using oil paints or professional-grade acrylic systems.',
     aspect: '60%',
+    image: '/images/art-1.webp',
     icon: (
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="w-8 h-8 text-charcoal">
         <path strokeLinecap="round" strokeLinejoin="round" d="m2.25 15.75 5.159-5.159a2.25 2.25 0 0 1 3.182 0l5.159 5.159m-1.5-1.5 1.409-1.409a2.25 2.25 0 0 1 3.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 0 0 1.5-1.5V6a1.5 1.5 0 0 0-1.5-1.5H3.75A1.5 1.5 0 0 0 2.25 6v12a1.5 1.5 0 0 0 1.5 1.5Zm10.5-11.25h.008v.008h-.008V8.25Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z" />
@@ -99,6 +101,7 @@ const servicesList = [
     title: 'Pencil Sketch',
     desc: 'Monochromatic drawings focusing on light, texture, and shading. Hand-drawn on premium archival heavyweight cartridge paper.',
     aspect: '70%',
+    image: '/images/art-2.webp',
     icon: (
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="w-8 h-8 text-charcoal">
         <path strokeLinecap="round" strokeLinejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L6.832 19.82a4.5 4.5 0 0 1-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 0 1 1.13-1.897L16.863 4.487Zm0 0L19.5 7.125" />
@@ -109,6 +112,7 @@ const servicesList = [
     title: 'Wall Art',
     desc: 'Large-scale murals and custom installation pieces scaled for interior feature walls, lobbies, or corporate lounges.',
     aspect: '50%',
+    image: '/images/art-4.webp',
     icon: (
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="w-8 h-8 text-charcoal">
         <path strokeLinecap="round" strokeLinejoin="round" d="M2.25 21h19.5m-18-18v18m10.5-18v18m6-13.5V21M6.75 6.75h.75m-.75 3h.75m-.75 3h.75m3-9h.75m-.75 3h.75m-.75 3h.75m3 0h.75m-.75 3h.75m-.75 3h.75M6.75 21v-3.375c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21M3 3h18v18H3V3Z" />
@@ -119,6 +123,7 @@ const servicesList = [
     title: 'Digital Painting',
     desc: 'Modern fine art created digitally with stylized brush strokes, prepared for canvas printing or high-quality paper publication.',
     aspect: '60%',
+    image: '/images/art-3.webp',
     icon: (
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="w-8 h-8 text-charcoal">
         <path strokeLinecap="round" strokeLinejoin="round" d="M9 17.25v1.007a3 3 0 0 1-.879 2.122L7.5 21h9l-.621-.621A3 3 0 0 1 15 18.257V17.25m6-12V15a2.25 2.25 0 0 1-2.25 2.25H5.25A2.25 2.25 0 0 1 3 15V5.25M19.5 3h-15a2.25 2.25 0 0 0-2.25 2.25v9.75a2.25 2.25 0 0 0 2.25 2.25h15a2.25 2.25 0 0 0 2.25-2.25V5.25A2.25 2.25 0 0 0 19.5 3Z" />
@@ -132,37 +137,43 @@ const stepsList = [
     n: '01',
     title: 'Contact & Briefing',
     body: 'Initiate the collaboration by sharing your ideas, reference images, preferred sizes, and the room environment where the final artwork will hang.',
-    placeholderLabel: 'Sketch: Client inquiry & sizing outline'
+    placeholderLabel: 'Sketch: Client inquiry & sizing outline',
+    image: '/images/art-5.webp',
   },
   {
     n: '02',
     title: 'Discussion & Alignment',
     body: 'We converse about color balances, the emotional tone of the piece, and layout configurations to align on the artistic direction.',
-    placeholderLabel: 'Sketch: Structural composition notes'
+    placeholderLabel: 'Sketch: Structural composition notes',
+    image: '/images/art-4.webp',
   },
   {
     n: '03',
     title: 'Tonal Sketches',
     body: 'Before starting on canvas, Mudra creates a detailed monochrome tonal sketch to resolve the darks, lights, and layout balance.',
-    placeholderLabel: 'Tonal Study: Charcoal sketch approval copy'
+    placeholderLabel: 'Tonal Study: Charcoal sketch approval copy',
+    image: '/images/art-2.webp',
   },
   {
     n: '04',
     title: 'Final Approval',
     body: 'You review the tonal study. Any layout or tone adjustments are made during this stage before the actual painting canvas is prepared.',
-    placeholderLabel: 'Sketch: Color mixing & ground preparation'
+    placeholderLabel: 'Sketch: Color mixing & ground preparation',
+    image: '/images/art-3.webp',
   },
   {
     n: '05',
     title: 'Canvas Execution',
     body: 'Mudra builds the painting layer by layer, starting with dark shadows, progressing to midtones, and adding highlights. Restraint is key.',
-    placeholderLabel: 'Finished Canvas: Varnish & detail inspection'
+    placeholderLabel: 'Finished Canvas: Varnish & detail inspection',
+    image: '/images/art-1.webp',
   },
   {
     n: '06',
     title: 'Safe Delivery',
     body: 'The painting is allowed to cure, varnished for protection, safely crated in customized protective framing, and shipped to your address.',
-    placeholderLabel: 'Delivery: Archival framing & documentation'
+    placeholderLabel: 'Delivery: Archival framing & documentation',
+    image: '/images/art-5.webp',
   }
 ];
 
@@ -280,7 +291,7 @@ export default function Services({ onNav }: { onNav: (p: string) => void }) {
               </div>
 
               <div style={{ width: '100%', marginTop: 'auto' }}>
-                <SketchImagePlaceholder aspect={s.aspect} label={`Frame: ${s.title}`} />
+                <SketchImagePlaceholder aspect={s.aspect} label={s.title} src={s.image} />
               </div>
             </div>
           ))}
@@ -352,26 +363,32 @@ export default function Services({ onNav }: { onNav: (p: string) => void }) {
                   </p>
                 </div>
 
-                {/* Right Placeholder Sketch frame */}
+                {/* Right Step Artwork Frame */}
                 <div style={{ width: '100%', maxWidth: '280px', justifySelf: 'end' }}>
                   <div style={{
                     position: 'relative',
                     width: '100%',
                     paddingBottom: '65%',
                     backgroundColor: 'rgba(196,164,124,0.07)',
-                    border: '1.5px solid rgba(196,164,124,0.25)',
-                    borderRadius: '4px',
-                    overflow: 'hidden'
+                    border: '1.5px solid rgba(196,164,124,0.35)',
+                    borderRadius: '8px',
+                    overflow: 'hidden',
+                    boxShadow: '0 14px 28px rgba(0,0,0,0.28)',
                   }}>
-                    <div style={{
-                      position: 'absolute', inset: 0,
-                      display: 'flex', alignItems: 'center', justifyContent: 'center',
-                      padding: '1rem', textAlign: 'center'
-                    }}>
-                      <span style={{ fontFamily: 'var(--font-serif)', fontStyle: 'italic', fontSize: '0.78rem', color: 'rgba(196,164,124,0.5)', letterSpacing: '0.05em' }}>
-                        {s.placeholderLabel}
-                      </span>
-                    </div>
+                    <img
+                      src={s.image}
+                      alt={s.title}
+                      loading="lazy"
+                      decoding="async"
+                      style={{
+                        position: 'absolute',
+                        inset: 0,
+                        width: '100%',
+                        height: '100%',
+                        objectFit: 'cover',
+                        display: 'block',
+                      }}
+                    />
                   </div>
                 </div>
               </div>
