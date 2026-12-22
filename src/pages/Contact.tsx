@@ -140,7 +140,7 @@ export default function Contact({ preset, clearPreset }: ContactProps) {
         {/* LEFT: Illustration & Contact details */}
         <div className="con-left" style={{ display: 'flex', flexDirection: 'column', gap: '2.5rem' }}>
           <div style={{ position: 'relative' }} className="sketch-shadow">
-            <SketchImagePlaceholder aspect="75%" label="Illustration: 'Whispering Shadows' (Pencil Study)" />
+            <SketchImagePlaceholder aspect="75%" label="Whispering Shadows — Pencil Study" src="/images/art-2.webp" />
           </div>
 
           <div>
