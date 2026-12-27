@@ -62,7 +62,7 @@ export default function Footer({ onNav }: Props) {
             { id: 'commissions', label: 'Commissions' },
             { id: 'about',       label: 'About'       },
             { id: 'contact',     label: 'Contact'     },
-            { id: 'track',       label: 'Cart'        },
+            { id: 'track',       label: 'My Orders'   },
           ].map(p => (
             <button key={p.id} onClick={() => onNav(p.id)} style={{
               background: 'none',

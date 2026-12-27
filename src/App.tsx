@@ -49,6 +49,11 @@ function AppContent() {
   const [loginReturnTo, setLoginReturnTo] = useState<Page>('account');
   const [loginReason, setLoginReason] = useState<string | undefined>(undefined);
   const brushCanvasRef = useRef<HTMLCanvasElement>(null);
+  const pageRef = useRef<Page>(page);
+
+  useEffect(() => {
+    pageRef.current = page;
+  }, [page]);
 
   const openLogin = (returnTo: Page, reason?: string) => {
     setLoginReturnTo(returnTo);
@@ -92,7 +97,7 @@ function AppContent() {
     };
     const handleMudraLogin = (e: Event) => {
       const detail = (e as CustomEvent<{ returnTo?: Page; reason?: string }>).detail || {};
-      openLogin(detail.returnTo || page, detail.reason);
+      openLogin(detail.returnTo || pageRef.current, detail.reason);
     };
     window.addEventListener('mudra-navigate', handleMudraNav);
     window.addEventListener('mudra-require-login', handleMudraLogin);
@@ -145,8 +150,12 @@ function AppContent() {
               setContactPreset({ subject: sub, message: msg });
               navigate('contact');
             }} artworks={catalog.artworks} wishlist={wishlist.wishlist} onToggleWishlist={wishlist.toggleWishlist} onBuyArtwork={(artwork) => {
+              if (!artwork.price || !Number.isFinite(artwork.price) || artwork.price <= 0) {
+                alert('This artwork is currently not available for direct checkout. Please send an inquiry instead.');
+                return;
+              }
               setPaymentContext({
-                amount: artwork.price!,
+                amount: artwork.price,
                 description: `Gallery Purchase — "${artwork.title}" (${artwork.medium})`,
               });
               setPage('payment');
@@ -165,7 +174,14 @@ function AppContent() {
             {page === 'about'       && <About         />}
             {page === 'contact'     && <Contact       preset={contactPreset} clearPreset={() => setContactPreset(null)} />}
             {page === 'admin'       && <Admin         artworks={catalog.artworks} addArtwork={catalog.addArtwork} updateArtwork={catalog.updateArtwork} deleteArtwork={catalog.deleteArtwork} onLogout={() => navigate('home')} />}
-            {page === 'payment'     && paymentContext && <Payment amount={paymentContext.amount} description={paymentContext.description} refImage={paymentContext.refImage} onDone={() => navigate('home')} />}
+            {page === 'payment'     && (paymentContext ? (
+              <Payment amount={paymentContext.amount} description={paymentContext.description} refImage={paymentContext.refImage} onDone={() => navigate('home')} />
+            ) : (
+              <div style={{ minHeight: '60vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '1rem', padding: '2rem', textAlign: 'center' }}>
+                <p style={{ fontFamily: 'var(--font-serif)', fontSize: '1.4rem', color: 'var(--charcoal)' }}>No active checkout session found.</p>
+                <button type="button" onClick={() => navigate('gallery')} className="btn-border"><span>Browse Gallery</span></button>
+              </div>
+            ))}
             {page === 'login'       && <Login         reason={loginReason} onSuccess={() => { setPage(loginReturnTo); window.scrollTo(0, 0); }} onCancel={() => navigate('home')} />}
             {(page === 'track' || page === 'account') && (
               <Account
@@ -173,8 +189,12 @@ function AppContent() {
                 wishlist={wishlist.wishlist}
                 onToggleWishlist={wishlist.toggleWishlist}
                 onBuyArtwork={(artwork) => {
+                  if (!artwork.price || !Number.isFinite(artwork.price) || artwork.price <= 0) {
+                    alert('This artwork is currently not available for direct checkout. Please send an inquiry instead.');
+                    return;
+                  }
                   setPaymentContext({
-                    amount: artwork.price!,
+                    amount: artwork.price,
                     description: `Gallery Purchase — "${artwork.title}" (${artwork.medium})`,
                   });
                   setPage('payment');

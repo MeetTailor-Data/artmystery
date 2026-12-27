@@ -55,6 +55,7 @@ interface Inquiry {
   message: string;
   refImage?: string;
   date: string;
+  createdAt?: number;
   status: string;
 }
 
@@ -88,14 +89,18 @@ export default function Admin({ artworks, addArtwork, updateArtwork, deleteArtwo
   const [confirmDeleteArtId, setConfirmDeleteArtId] = useState<string | null>(null);
   const [zoomImageUrl, setZoomImageUrl] = useState<string | null>(null);
 
-  // Firebase Auth state listener
+  // Firebase Auth state listener (fail closed if VITE_ADMIN_EMAIL is not configured)
   useEffect(() => {
     const allowedAdminEmail = (import.meta.env.VITE_ADMIN_EMAIL as string | undefined)?.trim().toLowerCase();
     const unsub = onAuthStateChanged(auth, async (u) => {
-      if (u && allowedAdminEmail && u.email?.toLowerCase() !== allowedAdminEmail) {
+      if (u && (!allowedAdminEmail || u.email?.toLowerCase() !== allowedAdminEmail)) {
         await signOut(auth);
         setUser(null);
-        setAuthError('This account is not authorized to access the admin dashboard.');
+        setAuthError(
+          allowedAdminEmail
+            ? 'This account is not authorized to access the admin dashboard.'
+            : 'Admin email is not configured (set VITE_ADMIN_EMAIL in environment variables).'
+        );
       } else {
         setUser(u);
       }
@@ -150,7 +155,11 @@ export default function Admin({ artworks, addArtwork, updateArtwork, deleteArtwo
       if (unsubInquiries) unsubInquiries();
       unsubInquiries = onSnapshot(collection(db, 'inquiries'), (snap) => {
         const list = snap.docs.map((d) => ({ ...d.data(), id: d.id } as Inquiry));
-        list.sort((a, b) => (a.date < b.date ? 1 : -1));
+        list.sort((a, b) => {
+          const ta = a.createdAt || Date.parse(a.date) || 0;
+          const tb = b.createdAt || Date.parse(b.date) || 0;
+          return tb - ta;
+        });
         setInquiries(list);
       }, (err) => {
         console.error('Firestore inquiries sync error:', err);
@@ -167,9 +176,13 @@ export default function Admin({ artworks, addArtwork, updateArtwork, deleteArtwo
     try {
       const cred = await signInWithEmailAndPassword(auth, email, password);
       const allowedAdminEmail = (import.meta.env.VITE_ADMIN_EMAIL as string | undefined)?.trim().toLowerCase();
-      if (allowedAdminEmail && cred.user.email?.toLowerCase() !== allowedAdminEmail) {
+      if (!allowedAdminEmail || cred.user.email?.toLowerCase() !== allowedAdminEmail) {
         await signOut(auth);
-        setAuthError('This account is not authorized to access the admin dashboard.');
+        setAuthError(
+          allowedAdminEmail
+            ? 'This account is not authorized to access the admin dashboard.'
+            : 'Admin email is not configured (set VITE_ADMIN_EMAIL in environment variables).'
+        );
       }
     } catch {
       setAuthError('Incorrect email or password. Please try again.');
@@ -185,9 +198,13 @@ export default function Admin({ artworks, addArtwork, updateArtwork, deleteArtwo
       provider.setCustomParameters({ prompt: 'select_account' });
       const cred = await signInWithPopup(auth, provider);
       const allowedAdminEmail = (import.meta.env.VITE_ADMIN_EMAIL as string | undefined)?.trim().toLowerCase();
-      if (allowedAdminEmail && cred.user.email?.toLowerCase() !== allowedAdminEmail) {
+      if (!allowedAdminEmail || cred.user.email?.toLowerCase() !== allowedAdminEmail) {
         await signOut(auth);
-        setAuthError('This Google account is not authorized to access the admin dashboard.');
+        setAuthError(
+          allowedAdminEmail
+            ? 'This Google account is not authorized to access the admin dashboard.'
+            : 'Admin email is not configured (set VITE_ADMIN_EMAIL in environment variables).'
+        );
       }
     } catch (err) {
       const code = (err as { code?: string })?.code;
@@ -365,6 +382,7 @@ export default function Admin({ artworks, addArtwork, updateArtwork, deleteArtwo
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    URL.revokeObjectURL(url);
   };
 
   const cleanupOldOrders = async () => {
@@ -854,12 +872,17 @@ export default function Admin({ artworks, addArtwork, updateArtwork, deleteArtwo
                       <button
                         type="button"
                         onClick={(e) => {
-                          navigator.clipboard.writeText(inq.email);
                           const btn = e.currentTarget;
-                          btn.innerHTML = `<span style="display:inline-flex;align-items:center;gap:3px;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg> Copied!</span>`;
-                          setTimeout(() => {
-                            btn.innerHTML = `<span style="display:inline-flex;align-items:center;gap:3px;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg> Copy</span>`;
-                          }, 2000);
+                          navigator.clipboard.writeText(inq.email)
+                            .then(() => {
+                              btn.innerHTML = `<span style="display:inline-flex;align-items:center;gap:3px;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg> Copied!</span>`;
+                              setTimeout(() => {
+                                btn.innerHTML = `<span style="display:inline-flex;align-items:center;gap:3px;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg> Copy</span>`;
+                              }, 2000);
+                            })
+                            .catch(() => {
+                              alert(`Email: ${inq.email}`);
+                            });
                         }}
                         style={{
                           background: 'none',
@@ -1190,6 +1213,7 @@ function ImageZoomModal({ url, onClose }: { url: string; onClose: () => void }) 
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    URL.revokeObjectURL(url);
   };
 
   return (

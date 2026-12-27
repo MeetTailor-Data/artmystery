@@ -19,7 +19,7 @@ const UPI_ID = 'mudra@upi'; // 🔁 Replace with your real UPI ID
 const QR_IMAGE = '/images/upi-qr.png'; // 🔁 Replace with your real QR code image
 
 export default function Payment({ amount, description, refImage, onDone }: PaymentProps) {
-  const { user, signInWithGoogle } = useAuth();
+  const { user } = useAuth();
   const [step, setStep] = useState<'form' | 'pay' | 'done'>('form');
   const [orderId, setOrderId] = useState('');
   const [cloudSynced, setCloudSynced] = useState(true);
@@ -39,8 +39,8 @@ export default function Payment({ amount, description, refImage, onDone }: Payme
 
   useEffect(() => {
     if (user) {
-      if (!name && user.displayName) setName(user.displayName);
-      if (!email && user.email) setEmail(user.email);
+      if (user.displayName) setName((prev) => prev || user.displayName || '');
+      if (user.email) setEmail((prev) => prev || user.email || '');
       // Auto-fill saved phone number from user profile (Firestore + instant localStorage cache)
       getDoc(doc(db, 'users', user.uid))
         .then((snap) => {
@@ -62,10 +62,14 @@ export default function Payment({ amount, description, refImage, onDone }: Payme
   }, []);
 
   const copyUPI = () => {
-    navigator.clipboard.writeText(UPI_ID).then(() => {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2500);
-    });
+    navigator.clipboard.writeText(UPI_ID)
+      .then(() => {
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2500);
+      })
+      .catch(() => {
+        alert(`Please copy this UPI ID manually: ${UPI_ID}`);
+      });
   };
 
   // Step 1: Validate & proceed to QR
@@ -203,28 +207,6 @@ export default function Payment({ amount, description, refImage, onDone }: Payme
                 ₹{amount.toLocaleString('en-IN')}
               </span>
             </div>
-
-            {!user && (
-              <div style={{
-                backgroundColor: 'var(--paper-bg-dark)',
-                border: '1.5px dashed var(--pencil-border)',
-                borderRadius: '8px',
-                padding: '0.9rem 1rem',
-                textAlign: 'center',
-              }}>
-                <p style={{ fontSize: '0.78rem', color: 'var(--pencil-gray)', marginBottom: '0.6rem' }}>
-                  Sign in with Google to save this order privately to your account &amp; auto-fill details.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => signInWithGoogle().catch(() => {})}
-                  className="btn-border"
-                  style={{ fontSize: '0.76rem', padding: '0.45rem 1.2rem' }}
-                >
-                  <span>Sign in with Google</span>
-                </button>
-              </div>
-            )}
 
             <div className="form-field">
               <label htmlFor="pay-name">Full Name *</label>
@@ -416,10 +398,14 @@ export default function Payment({ amount, description, refImage, onDone }: Payme
               <button
                 type="button"
                 onClick={() => {
-                  navigator.clipboard.writeText(orderId).then(() => {
-                    setOrderCopied(true);
-                    setTimeout(() => setOrderCopied(false), 2000);
-                  });
+                  navigator.clipboard.writeText(orderId)
+                    .then(() => {
+                      setOrderCopied(true);
+                      setTimeout(() => setOrderCopied(false), 2000);
+                    })
+                    .catch(() => {
+                      alert(`Please save your Order ID manually: ${orderId}`);
+                    });
                 }}
                 className="btn-border"
                 style={{ marginTop: '0.75rem', padding: '0.3rem 1rem', fontSize: '0.7rem' }}

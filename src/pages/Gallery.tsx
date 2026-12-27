@@ -311,8 +311,8 @@ export default function Gallery({
                   fontSize: '0.8rem',
                   color: 'var(--pencil-gray)'
                 }}>
-                  <span><strong>Medium:</strong> {selectedArtwork.medium}</span>
-                  <span><strong>Dimensions:</strong> 18" × 24" (ruled format)</span>
+                  <span><strong>Medium:</strong> {selectedArtwork.medium.split('·')[0].trim()}</span>
+                  <span><strong>Size:</strong> {selectedArtwork.medium.includes('·') ? selectedArtwork.medium.split('·').slice(1).join('·').trim() : 'Custom / On Request'}</span>
                   <span><strong>Status:</strong> {selectedArtwork.price ? 'Available for Purchase' : 'Original Available'}</span>
                   <span><strong>Inquiry ID:</strong> MT-{selectedArtwork.id.slice(0, 6)}</span>
                   {selectedArtwork.price && (

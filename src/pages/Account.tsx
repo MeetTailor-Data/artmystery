@@ -20,6 +20,7 @@ interface UserInquiry {
   subject: string;
   message: string;
   date: string;
+  createdAt?: number;
   status: string;
 }
 
@@ -121,7 +122,11 @@ export default function Account({
     const unsubInqs = onSnapshot(inqQuery, (snap) => {
       const list = snap.docs
         .map((d) => ({ ...d.data(), id: d.id } as UserInquiry))
-        .sort((a, b) => (a.date < b.date ? 1 : -1));
+        .sort((a, b) => {
+          const ta = a.createdAt || Date.parse(a.date) || 0;
+          const tb = b.createdAt || Date.parse(b.date) || 0;
+          return tb - ta;
+        });
       setInquiries(list);
     });
 

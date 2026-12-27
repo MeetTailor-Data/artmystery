@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { db } from '@/lib/firebase';
+import { db, auth } from '@/lib/firebase';
 import {
   collection,
   onSnapshot,
@@ -90,7 +90,11 @@ export function useArtCatalog() {
             // ignore storage quota errors
           }
         } else {
-          // Only seed if database is completely empty
+          // Only allow the configured admin to auto-seed an empty catalog
+          const allowedAdminEmail = (import.meta.env.VITE_ADMIN_EMAIL as string | undefined)?.trim().toLowerCase();
+          if (!auth.currentUser || !allowedAdminEmail || auth.currentUser.email?.toLowerCase() !== allowedAdminEmail) {
+            return;
+          }
           try {
             const check = await getDocs(artworksRef);
             if (check.empty) {

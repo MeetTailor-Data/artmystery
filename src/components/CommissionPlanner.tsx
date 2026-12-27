@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { db } from '@/lib/firebase';
 import { collection, addDoc, doc, getDoc, setDoc } from 'firebase/firestore';
 import { useAuth } from '@/lib/AuthContext';
+import { safeImageUrl } from '@/lib/security';
 
 interface CommissionPlannerProps {
   onSuccess: (amount: number, refImage?: string) => void;
@@ -77,8 +78,8 @@ export default function CommissionPlanner({ onSuccess }: CommissionPlannerProps)
 
   useEffect(() => {
     if (user) {
-      if (!clientName && user.displayName) setClientName(user.displayName);
-      if (!clientEmail && user.email) setClientEmail(user.email);
+      if (user.displayName) setClientName((prev) => prev || user.displayName || '');
+      if (user.email) setClientEmail((prev) => prev || user.email || '');
       getDoc(doc(db, 'users', user.uid))
         .then((snap) => {
           const savedPhone = snap.exists() ? (snap.data()?.phone as string | undefined) : undefined;
@@ -130,20 +131,24 @@ export default function CommissionPlanner({ onSuccess }: CommissionPlannerProps)
     }
     const commissionSummary = `Commission – ${medium.name} · ${size.name} · ${frame.name}\nEstimated price: ₹${estPrice.toLocaleString('en-IN')}\nAdvance (50%): ₹${advanceAmount.toLocaleString('en-IN')}\nClient notes: ${desc || 'None'}\nReference file: ${refImageName || 'None'}\nClient: ${clientName} | ${verifiedEmail} | ${cleanPhone}`;
 
+    const validatedRefImage = safeImageUrl(refImageBase64);
+    const firestoreRefImage = validatedRefImage && validatedRefImage.length < 900000 ? validatedRefImage : '';
+
     // Save inquiry to Firestore linked to authenticated userId
     try {
       await addDoc(collection(db, 'inquiries'), {
         userId: user.uid,
-        name: clientName,
+        name: clientName.trim(),
         email: verifiedEmail,
-        phone: clientPhone,
+        phone: cleanPhone,
         subject: `Commission – ${medium.name}`,
         message: commissionSummary,
-        refImage: refImageBase64 || '',
+        refImage: firestoreRefImage,
         date: new Date().toLocaleDateString('en-IN', {
           day: '2-digit', month: 'short', year: 'numeric',
           hour: '2-digit', minute: '2-digit',
         }),
+        createdAt: Date.now(),
         status: 'new',
       });
     } catch (err) {
@@ -154,9 +159,9 @@ export default function CommissionPlanner({ onSuccess }: CommissionPlannerProps)
     try {
       const form = new FormData();
       form.append('access_key', 'e69bb37d-2b7e-4b6c-8e01-1b913be21712');
-      form.append('name', clientName);
-      form.append('email', clientEmail);
-      form.append('subject', `New Commission from ${clientName} — Mudra Tailor`);
+      form.append('name', clientName.trim());
+      form.append('email', verifiedEmail);
+      form.append('subject', `New Commission from ${clientName.trim()} — Mudra Tailor`);
       form.append('message', commissionSummary);
       await fetch('https://api.web3forms.com/submit', { method: 'POST', body: form });
     } catch (err) {
@@ -165,7 +170,7 @@ export default function CommissionPlanner({ onSuccess }: CommissionPlannerProps)
 
     setSubmitting(false);
     // Pass advance amount and refImage up to App → Payment
-    onSuccess(advanceAmount, refImageBase64 || undefined);
+    onSuccess(advanceAmount, firestoreRefImage || undefined);
   };
 
   return (

@@ -17,9 +17,15 @@ export default function Contact({ preset, clearPreset }: ContactProps) {
   const { user } = useAuth();
   const [sent, setSent]       = useState(false);
   const [sending, setSending] = useState(false);
+  const [sendError, setSendError] = useState('');
   const [subject, setSubject] = useState('');
   const [message, setMessage] = useState('');
   const formRef = useRef<HTMLFormElement>(null);
+  const clearPresetRef = useRef(clearPreset);
+
+  useEffect(() => {
+    clearPresetRef.current = clearPreset;
+  }, [clearPreset]);
 
   useEffect(() => {
     const tl = gsap.timeline({ delay: 0.1 });
@@ -36,7 +42,7 @@ export default function Contact({ preset, clearPreset }: ContactProps) {
   }, [preset]);
 
   useEffect(() => {
-    return () => { if (clearPreset) clearPreset(); };
+    return () => { clearPresetRef.current(); };
   }, []);
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -46,6 +52,7 @@ export default function Contact({ preset, clearPreset }: ContactProps) {
       return;
     }
     setSending(true);
+    setSendError('');
 
     const formData = new FormData(e.currentTarget);
     const name  = (formData.get('name')    as string) || user.displayName || '';
@@ -64,19 +71,24 @@ export default function Contact({ preset, clearPreset }: ContactProps) {
         day: '2-digit', month: 'short', year: 'numeric',
         hour: '2-digit', minute: '2-digit'
       }),
+      createdAt: Date.now(),
       status: 'pending'
     };
+
+    let dbSaved = false;
+    let emailSent = false;
 
     // Save to Firestore for Admin Dashboard
     try {
       await addDoc(collection(db, 'inquiries'), newInquiry);
+      dbSaved = true;
     } catch (err) {
       console.error('Failed to save inquiry to Firestore:', err);
     }
 
     // Send email via Web3Forms
     try {
-      await fetch('https://api.web3forms.com/submit', {
+      const res = await fetch('https://api.web3forms.com/submit', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -86,11 +98,16 @@ export default function Contact({ preset, clearPreset }: ContactProps) {
           message: msg
         })
       });
+      emailSent = res.ok;
     } catch (err) {
       console.error('Failed to send email API:', err);
     }
 
     setSending(false);
+    if (!dbSaved && !emailSent) {
+      setSendError('Could not send your message right now. Please try again or email artmystery31@gmail.com directly.');
+      return;
+    }
     setSent(true);
     if (clearPreset) clearPreset();
   }
@@ -251,6 +268,12 @@ export default function Contact({ preset, clearPreset }: ContactProps) {
                     <label htmlFor="con-message">Message</label>
                     <textarea id="con-message" name="message" value={message} onChange={e => setMessage(e.target.value)} placeholder="What would you like to discuss?" required />
                   </div>
+
+                  {sendError && (
+                    <p style={{ fontSize: '0.8rem', color: '#C0392B', backgroundColor: '#FDEDEC', padding: '0.6rem 0.85rem', borderRadius: '6px' }}>
+                      {sendError}
+                    </p>
+                  )}
 
                   <button type="submit" className="btn-border" style={{ alignSelf: 'flex-start', marginTop: '0.5rem' }} disabled={sending}>
                     <span>{sending ? 'Sending…' : 'Send Message'}</span>

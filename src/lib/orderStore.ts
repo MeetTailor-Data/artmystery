@@ -1,4 +1,4 @@
-import { db } from './firebase';
+import { auth, db } from './firebase';
 import { doc, setDoc, getDoc, collection, query, where, getDocs } from 'firebase/firestore';
 import { safeImageUrl } from './security';
 
@@ -215,14 +215,20 @@ export async function trackOrder(orderId: string, email: string): Promise<SavedO
       }
     }
 
-    // Fallback Firestore query lookup (in case doc ID differs from orderId)
-    const q = query(collection(db, 'orders'), where('orderId', '==', cleanOrderId));
-    const qSnap = await getDocs(q);
-    if (!qSnap.empty) {
-      const match = qSnap.docs
-        .map((d) => ({ ...d.data(), id: d.id } as SavedOrder))
-        .find((o) => (o.customerEmail || '').trim().toLowerCase() === cleanEmail);
-      if (match) return match;
+    // Fallback Firestore query lookup (scoped to current user to satisfy security rules)
+    if (auth.currentUser) {
+      const q = query(
+        collection(db, 'orders'),
+        where('userId', '==', auth.currentUser.uid),
+        where('orderId', '==', cleanOrderId)
+      );
+      const qSnap = await getDocs(q);
+      if (!qSnap.empty) {
+        const match = qSnap.docs
+          .map((d) => ({ ...d.data(), id: d.id } as SavedOrder))
+          .find((o) => (o.customerEmail || '').trim().toLowerCase() === cleanEmail);
+        if (match) return match;
+      }
     }
   } catch (firestoreErr) {
     console.warn('Firestore fetch error during order tracking:', firestoreErr);

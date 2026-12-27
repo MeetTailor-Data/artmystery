@@ -57,7 +57,7 @@ export default function Customization({ onSuccess }: CustomizationProps) {
                   Timeline & Shipping
                 </h4>
                 <p style={{ color: 'var(--pencil-gray)', fontSize: '0.86rem', lineHeight: 1.6 }}>
-                  Turnaround times typically range between **4 to 6 weeks** depending on the medium and scale. Finished works are safely packed in protective wooden crating and shipped with tracking information.
+                  Turnaround times typically range between <strong>4 to 6 weeks</strong> depending on the medium and scale. Finished works are safely packed in protective wooden crating and shipped with tracking information.
                 </p>
               </div>
             </div>
