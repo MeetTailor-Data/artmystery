@@ -28,6 +28,9 @@ const FRAMES = [
   { id: 'oak',     name: 'Premium Oak Frame (Warm Honey)',    price: 3200, desc: 'Classic heavy wood frame with premium backing.' },
 ];
 
+const ALLOWED_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif']);
+const MAX_UPLOAD_BYTES = 10 * 1024 * 1024; // 10 MB
+
 function compressImage(file: File, maxDim = 1600, quality = 0.85): Promise<string> {
   return new Promise((resolve) => {
     const reader = new FileReader();
@@ -65,6 +68,7 @@ export default function CommissionPlanner({ onSuccess }: CommissionPlannerProps)
   const [desc, setDesc] = useState('');
   const [refImageName, setRefImageName] = useState('');
   const [refImageBase64, setRefImageBase64] = useState('');
+  const [uploadError, setUploadError] = useState('');
   const [clientName, setClientName] = useState(user?.displayName || '');
   const [clientEmail, setClientEmail] = useState(user?.email || '');
   const [clientPhone, setClientPhone] = useState(() => {
@@ -100,14 +104,37 @@ export default function CommissionPlanner({ onSuccess }: CommissionPlannerProps)
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    setUploadError('');
     if (!file) return;
+    if (!ALLOWED_IMAGE_TYPES.has(file.type)) {
+      setUploadError('Please upload a JPG, PNG, WebP, or GIF image (SVG and other file types are blocked).');
+      e.target.value = '';
+      setRefImageName('');
+      setRefImageBase64('');
+      return;
+    }
+    if (file.size > MAX_UPLOAD_BYTES) {
+      setUploadError('Image is too large. Please upload a file under 10 MB.');
+      e.target.value = '';
+      setRefImageName('');
+      setRefImageBase64('');
+      return;
+    }
     setRefImageName(file.name);
     try {
-      setRefImageBase64(await compressImage(file));
+      const compressed = await compressImage(file);
+      const safe = safeImageUrl(compressed);
+      if (!safe) {
+        setUploadError('Could not process this image safely. Please try a different JPG or PNG file.');
+        setRefImageName('');
+        setRefImageBase64('');
+        return;
+      }
+      setRefImageBase64(safe);
     } catch {
-      const reader = new FileReader();
-      reader.onloadend = () => setRefImageBase64(reader.result as string);
-      reader.readAsDataURL(file);
+      setUploadError('Could not read this image file. Please try another photo.');
+      setRefImageName('');
+      setRefImageBase64('');
     }
   };
 
@@ -319,14 +346,19 @@ export default function CommissionPlanner({ onSuccess }: CommissionPlannerProps)
                 }}>
                   <input
                     type="file"
-                    accept="image/*"
+                    accept="image/jpeg,image/png,image/webp,image/gif"
                     onChange={handleFileChange}
                     style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', opacity: 0, cursor: 'pointer' }}
                   />
                   <span style={{ fontSize: '0.82rem', color: 'var(--pencil-gray)' }}>
-                    {refImageName ? `✓ Selected: ${refImageName}` : 'Click to Upload Reference Photo'}
+                    {refImageName ? `✓ Selected: ${refImageName}` : 'Click to Upload Reference Photo (JPG, PNG, WebP, GIF · max 10 MB)'}
                   </span>
                 </div>
+                {uploadError && (
+                  <span style={{ fontSize: '0.76rem', color: '#C0392B', display: 'block', marginTop: '0.4rem' }}>
+                    {uploadError}
+                  </span>
+                )}
               </div>
 
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>

@@ -53,19 +53,15 @@ export function safeImageUrl(url: string | undefined | null): string {
   return isSafeImageUrl(url) ? url!.trim() : '';
 }
 
-/** Generates a harder-to-guess order ID using Web Crypto when available. */
+/** Generates a harder-to-guess order ID using Web Crypto. */
 export function generateOrderId(): string {
   const timestamp = Date.now().toString().slice(-6);
   const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   let randomPart = '';
-  if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
-    const bytes = new Uint8Array(6);
-    crypto.getRandomValues(bytes);
-    for (let i = 0; i < bytes.length; i++) {
-      randomPart += alphabet[bytes[i] % alphabet.length];
-    }
-  } else {
-    randomPart = Math.random().toString(36).substring(2, 8).toUpperCase();
+  const bytes = new Uint8Array(6);
+  crypto.getRandomValues(bytes);
+  for (let i = 0; i < bytes.length; i++) {
+    randomPart += alphabet[bytes[i] % alphabet.length];
   }
   return `MT-${timestamp}-${randomPart}`;
 }

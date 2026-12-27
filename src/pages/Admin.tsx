@@ -1298,7 +1298,7 @@ function ImageZoomModal({ url, onClose }: { url: string; onClose: () => void }) 
         }}
       >
         <img
-          src={url}
+          src={safeUrl}
           alt="Reference Preview HD"
           style={{
             maxWidth: '100%', maxHeight: '80vh',
