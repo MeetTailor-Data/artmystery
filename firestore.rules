@@ -26,14 +26,29 @@ service cloud.firestore {
         || (request.auth != null && resource.data.userId == request.auth.uid);
       allow update, delete: if isAdmin();
       allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly([
+          'userId', 'name', 'email', 'phone', 'subject', 'message',
+          'refImage', 'date', 'createdAt', 'status'
+        ])
         && request.resource.data.userId == request.auth.uid
+        && request.resource.data.status in ['pending', 'new']
         && request.resource.data.name is string
-        && request.resource.data.email is string
-        && request.resource.data.message is string
         && request.resource.data.name.size() > 0
         && request.resource.data.name.size() <= 120
+        && request.resource.data.email is string
+        && request.resource.data.email.size() > 0
         && request.resource.data.email.size() <= 200
-        && request.resource.data.message.size() <= 5000;
+        && (!('email' in request.auth.token)
+            || request.resource.data.email.lower() == request.auth.token.email.lower())
+        && request.resource.data.message is string
+        && request.resource.data.message.size() > 0
+        && request.resource.data.message.size() <= 5000
+        && (!('subject' in request.resource.data)
+            || (request.resource.data.subject is string && request.resource.data.subject.size() <= 200))
+        && (!('phone' in request.resource.data)
+            || (request.resource.data.phone is string && request.resource.data.phone.size() <= 40))
+        && (!('refImage' in request.resource.data)
+            || (request.resource.data.refImage is string && request.resource.data.refImage.size() <= 950000));
     }
 
     // Orders (PRIVATE per user account — prevents Order ID leaks):
@@ -44,32 +59,54 @@ service cloud.firestore {
       allow read: if isAdmin()
         || (request.auth != null && resource.data.userId == request.auth.uid);
       allow create: if isAdmin() || (request.auth != null
+        && request.resource.data.keys().hasOnly([
+          'id', 'orderId', 'userId', 'customerName', 'customerEmail',
+          'customerPhone', 'amount', 'description', 'utrReference',
+          'upiId', 'refImage', 'status', 'adminNote', 'date',
+          'createdAt', 'updatedAt'
+        ])
         && request.resource.data.userId == request.auth.uid
         && request.resource.data.orderId == orderId
         && request.resource.data.status == 'pending_verification'
+        && (!('adminNote' in request.resource.data) || request.resource.data.adminNote == '')
         && request.resource.data.amount is number
         && request.resource.data.amount > 0
         && request.resource.data.amount <= 10000000
         && request.resource.data.customerEmail is string
         && request.resource.data.customerEmail.size() > 0
         && request.resource.data.customerEmail.size() <= 200
+        && (!('email' in request.auth.token)
+            || request.resource.data.customerEmail.lower() == request.auth.token.email.lower())
         && request.resource.data.customerName is string
         && request.resource.data.customerName.size() > 0
         && request.resource.data.customerName.size() <= 120
+        && (!('customerPhone' in request.resource.data)
+            || (request.resource.data.customerPhone is string && request.resource.data.customerPhone.size() <= 40))
+        && (!('description' in request.resource.data)
+            || (request.resource.data.description is string && request.resource.data.description.size() <= 1000))
+        && (!('refImage' in request.resource.data)
+            || (request.resource.data.refImage is string && request.resource.data.refImage.size() <= 950000))
         && request.resource.data.utrReference is string
-        && request.resource.data.utrReference.size() >= 8
-        && request.resource.data.utrReference.size() <= 30);
+        && request.resource.data.utrReference.matches('^[A-Za-z0-9]{8,30}$'));
       allow update, delete: if isAdmin();
     }
 
-    // User profile & wishlist (private per user; restrict allowed fields)
+    // User profile & wishlist (private per user; restrict allowed fields & types)
     match /users/{userId} {
       allow read: if isAdmin()
         || (request.auth != null && request.auth.uid == userId);
       allow create, update: if isAdmin()
         || (request.auth != null
             && request.auth.uid == userId
-            && request.resource.data.keys().hasOnly(['wishlist', 'phone', 'displayName', 'email', 'updatedAt']));
+            && request.resource.data.keys().hasOnly(['wishlist', 'phone', 'displayName', 'email', 'updatedAt'])
+            && (!('wishlist' in request.resource.data)
+                || (request.resource.data.wishlist is list && request.resource.data.wishlist.size() <= 500))
+            && (!('phone' in request.resource.data)
+                || (request.resource.data.phone is string && request.resource.data.phone.size() <= 40))
+            && (!('displayName' in request.resource.data)
+                || (request.resource.data.displayName is string && request.resource.data.displayName.size() <= 120))
+            && (!('email' in request.resource.data)
+                || (request.resource.data.email is string && request.resource.data.email.size() <= 200)));
       allow delete: if isAdmin();
     }
 

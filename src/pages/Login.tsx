@@ -38,6 +38,12 @@ export default function Login({ onSuccess, onCancel, reason }: LoginProps) {
     if (code === 'auth/operation-not-allowed') {
       return 'This sign-in method is not enabled in Firebase Console yet.';
     }
+    if (code === 'auth/too-many-requests') {
+      return 'Too many failed attempts. Please wait a few minutes and try again.';
+    }
+    if (code === 'auth/network-request-failed') {
+      return 'Network error. Please check your internet connection and try again.';
+    }
     return 'Something went wrong. Please try again.';
   };
 
