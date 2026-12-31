@@ -226,13 +226,7 @@ export default function Services({ onNav }: { onNav: (p: string) => void }) {
             <div 
               key={i} 
               className="srv-card sketch-border sketch-shadow-hover"
-              onClick={() => {
-                const mediumId = s.title.toLowerCase().includes('portrait') ? 'charcoal' :
-                                 s.title.toLowerCase().includes('canvas') ? 'oil' :
-                                 s.title.toLowerCase().includes('sketch') ? 'charcoal' :
-                                 s.title.toLowerCase().includes('wall') ? 'acrylic' : 'oil';
-                onNav(`commission:${mediumId}`);
-              }}
+              onClick={() => onNav('commissions')}
               style={{
                 backgroundColor: 'var(--paper-bg)',
                 padding: '2rem',

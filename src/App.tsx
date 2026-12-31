@@ -110,15 +110,19 @@ function AppContent() {
   }, []);
 
   function navigate(next: string) {
-    if (next === page) return;
+    const resolved = next.startsWith('commission:') ? 'commissions' : next;
+    const validPages: Page[] = ['home', 'gallery', 'services', 'commissions', 'about', 'contact', 'admin', 'payment', 'track', 'account', 'login'];
+    const target: Page = validPages.includes(resolved as Page) ? (resolved as Page) : 'home';
 
-    if (next === 'admin') {
+    if (target === page) return;
+
+    if (target === 'admin') {
       window.history.replaceState(null, '', '/#admin');
     } else if (window.location.hash === '#admin' || window.location.hash === '#/admin' || window.location.pathname.includes('//')) {
       window.history.replaceState(null, '', '/');
     }
 
-    setPage(next as Page);
+    setPage(target);
     window.scrollTo(0, 0);
   }
 
