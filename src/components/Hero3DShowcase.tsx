@@ -55,9 +55,7 @@ export default function Hero3DShowcase({ onExplore }: Hero3DShowcaseProps) {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const prefersReduced =
-      typeof window !== 'undefined' &&
-      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const prefersReduced = false;
 
     let width = 0;
     let height = 0;
@@ -329,6 +327,7 @@ export default function Hero3DShowcase({ onExplore }: Hero3DShowcaseProps) {
     const renderFrame = (dt: number) => {
       if (!prefersReduced) elapsed += dt;
       const t = elapsed;
+      const unit = Math.min(width / 460, height / 340);
 
       // Smoothly ease parallax pointer
       const p = pointerRef.current;
@@ -396,7 +395,7 @@ export default function Hero3DShowcase({ onExplore }: Hero3DShowcaseProps) {
           c.x += c.speed * dt;
           if (c.x > 1.22) c.x = -0.22;
         }
-        drawCloud(c.x * width + p.cx * -12, c.y * height + p.cy * -5, c.scale * (width / 360), c.alpha);
+        drawCloud(c.x * width + p.cx * -12, c.y * height + p.cy * -5, c.scale * unit, c.alpha);
       }
 
       // 4. DISTANT MOUNTAINS (soft geometric peaks)
@@ -500,7 +499,7 @@ export default function Hero3DShowcase({ onExplore }: Hero3DShowcaseProps) {
         }
         const bx = b.x * width + p.cx * -18;
         const by = b.y * height + Math.sin(t * 1.8 + b.phase) * b.amp + p.cy * -9;
-        drawBird(bx, by, b.size * (width / 360), t * b.flapSpeed + b.phase);
+        drawBird(bx, by, b.size * unit, t * b.flapSpeed + b.phase);
       }
 
       // 7. BACKGROUND ROLLING HILL (valley floor)
@@ -640,12 +639,12 @@ export default function Hero3DShowcase({ onExplore }: Hero3DShowcaseProps) {
 
       // 9. DISTANT & MID PINE TREES
       const swayBase = (o: number) => Math.sin(t * 1.5 + o) * 0.035;
-      drawPineTree(width * 0.79, height * 0.71, 0.62 * (width / 360), '#2C3E2B', '#3E553A', swayBase(0.2));
-      drawPineTree(width * 0.86, height * 0.74, 0.78 * (width / 360), '#253525', '#364D34', swayBase(1.1));
-      drawPineTree(width * 0.93, height * 0.71, 0.56 * (width / 360), '#2C3E2B', '#3E553A', swayBase(2.0));
+      drawPineTree(width * 0.79, height * 0.71, 0.72 * unit, '#2C3E2B', '#3E553A', swayBase(0.2));
+      drawPineTree(width * 0.86, height * 0.74, 0.90 * unit, '#253525', '#364D34', swayBase(1.1));
+      drawPineTree(width * 0.93, height * 0.71, 0.65 * unit, '#2C3E2B', '#3E553A', swayBase(2.0));
 
-      drawPineTree(width * 0.10, height * 0.72, 0.68 * (width / 360), '#273826', '#3A5036', swayBase(0.7));
-      drawPineTree(width * 0.38, height * 0.73, 0.52 * (width / 360), '#2F422D', '#435C3E', swayBase(2.5));
+      drawPineTree(width * 0.10, height * 0.72, 0.78 * unit, '#273826', '#3A5036', swayBase(0.7));
+      drawPineTree(width * 0.38, height * 0.73, 0.60 * unit, '#2F422D', '#435C3E', swayBase(2.5));
 
       // 10. COZY HOUSE & CHIMNEY SMOKE
       const houseX = width * 0.24;
@@ -696,8 +695,8 @@ export default function Hero3DShowcase({ onExplore }: Hero3DShowcaseProps) {
       drawHouse(houseX, houseY, houseScale, t);
 
       // Foreground framing pine trees for depth
-      drawPineTree(width * 0.04, height * 0.88, 0.95 * (width / 360), '#1E2B1E', '#2F432C', swayBase(1.7));
-      drawPineTree(width * 0.95, height * 0.91, 1.05 * (width / 360), '#1B271B', '#2C3F2A', swayBase(0.4));
+      drawPineTree(width * 0.04, height * 0.88, 1.08 * unit, '#1E2B1E', '#2F432C', swayBase(1.7));
+      drawPineTree(width * 0.95, height * 0.91, 1.18 * unit, '#1B271B', '#2C3F2A', swayBase(0.4));
 
       // Little geometric bushes near house
       ctx.fillStyle = '#3B5236';
@@ -755,9 +754,7 @@ export default function Hero3DShowcase({ onExplore }: Hero3DShowcaseProps) {
     });
     ro.observe(wrapper);
 
-    if (!prefersReduced) {
-      rafId = requestAnimationFrame(tick);
-    }
+    rafId = requestAnimationFrame(tick);
 
     return () => {
       cancelAnimationFrame(rafId);
@@ -784,11 +781,11 @@ export default function Hero3DShowcase({ onExplore }: Hero3DShowcaseProps) {
     <div
       style={{
         width: '100%',
-        maxWidth: '470px',
+        maxWidth: '720px',
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
-        gap: '1.4rem',
+        gap: '1.25rem',
         userSelect: 'none',
       }}
     >
@@ -799,8 +796,8 @@ export default function Hero3DShowcase({ onExplore }: Hero3DShowcaseProps) {
         style={{
           position: 'relative',
           width: '100%',
-          maxWidth: '390px',
-          aspectRatio: '4 / 4.35',
+          maxWidth: '720px',
+          aspectRatio: '16 / 10.5',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
@@ -811,10 +808,10 @@ export default function Hero3DShowcase({ onExplore }: Hero3DShowcaseProps) {
           aria-hidden="true"
           style={{
             position: 'absolute',
-            inset: '6% 2%',
+            inset: '4% -2%',
             borderRadius: '50%',
             background: 'radial-gradient(circle, rgba(196, 164, 124, 0.34) 0%, transparent 72%)',
-            filter: 'blur(22px)',
+            filter: 'blur(24px)',
             pointerEvents: 'none',
           }}
         />
@@ -824,8 +821,8 @@ export default function Hero3DShowcase({ onExplore }: Hero3DShowcaseProps) {
           aria-hidden="true"
           style={{
             position: 'absolute',
-            bottom: '1%',
-            width: '74%',
+            bottom: '-2%',
+            width: '84%',
             height: '12%',
             borderRadius: '50%',
             background: 'radial-gradient(ellipse at center, rgba(42, 42, 42, 0.22), transparent 72%)',
@@ -836,6 +833,7 @@ export default function Hero3DShowcase({ onExplore }: Hero3DShowcaseProps) {
 
         {/* Organic framed canvas */}
         <div
+          className="nature-canvas-float"
           role="button"
           tabIndex={0}
           aria-label="Animated nature canvas — click to view gallery"
@@ -848,10 +846,10 @@ export default function Hero3DShowcase({ onExplore }: Hero3DShowcaseProps) {
           }}
           style={{
             position: 'relative',
-            width: '88%',
-            height: '90%',
+            width: '100%',
+            height: '100%',
             padding: '13px',
-            borderRadius: '18px',
+            borderRadius: '20px',
             background: 'linear-gradient(145deg, #fffdf9, #f1e8da)',
             border: '1.5px solid var(--charcoal)',
             boxShadow:
@@ -866,8 +864,8 @@ export default function Hero3DShowcase({ onExplore }: Hero3DShowcaseProps) {
               position: 'relative',
               width: '100%',
               height: '100%',
-              minHeight: '300px',
-              borderRadius: '11px',
+              minHeight: '320px',
+              borderRadius: '12px',
               overflow: 'hidden',
               backgroundColor: '#E9D6B8',
             }}
@@ -945,6 +943,20 @@ export default function Hero3DShowcase({ onExplore }: Hero3DShowcaseProps) {
           Move cursor to shift light &amp; depth · Click to explore
         </span>
       </div>
+
+      <style>{`
+        .nature-canvas-float {
+          animation: natureCanvasFloat 6s ease-in-out infinite;
+        }
+        .nature-canvas-float:hover {
+          transform: translateY(-4px) scale(1.008);
+          box-shadow: 0 34px 70px rgba(42, 42, 42, 0.26), inset 0 1px 0 rgba(255,255,255,0.95);
+        }
+        @keyframes natureCanvasFloat {
+          0%, 100% { transform: translateY(0px); }
+          50% { transform: translateY(-7px); }
+        }
+      `}</style>
     </div>
   );
 }

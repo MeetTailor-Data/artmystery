@@ -76,10 +76,10 @@ export default function Home({ onNav, artworks }: { onNav: (p: string) => void; 
           position: 'relative',
           minHeight: '100vh',
           display: 'grid',
-          gridTemplateColumns: '1.2fr 1fr',
+          gridTemplateColumns: '1fr 1.22fr',
           alignItems: 'center',
-          gap: '4rem',
-          padding: '2.5rem 4rem 4rem',
+          gap: '2.5rem',
+          padding: '2.5rem 3.5rem 4rem',
           overflow: 'hidden',
           zIndex: 2,
         }}
@@ -132,7 +132,7 @@ export default function Home({ onNav, artworks }: { onNav: (p: string) => void; 
         </div>
 
         {/* Right Side: Interactive 3D Gallery Showcase */}
-        <div ref={portraitRef} style={{ display: 'flex', justifyContent: 'center', opacity: 0, scale: 0.95, position: 'relative' }}>
+        <div ref={portraitRef} style={{ display: 'flex', justifyContent: 'center', width: '100%', opacity: 0, scale: 0.95, position: 'relative' }}>
           <Hero3DShowcase artworks={artworks} onExplore={() => onNav('gallery')} />
         </div>
 
