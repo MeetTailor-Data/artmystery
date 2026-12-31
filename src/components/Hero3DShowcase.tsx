@@ -95,16 +95,52 @@ export default function Hero3DShowcase({ onExplore }: Hero3DShowcaseProps) {
       phase: i * 1.1,
     }));
 
-    const resize = () => {
-      const rect = wrapper.getBoundingClientRect();
-      width = Math.max(1, rect.width);
-      height = Math.max(1, rect.height);
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = Math.round(width * dpr);
-      canvas.height = Math.round(height * dpr);
-      canvas.style.width = `${width}px`;
-      canvas.style.height = `${height}px`;
+    const drawRoundedRect = (
+      x: number,
+      y: number,
+      w: number,
+      h: number,
+      rTop: number,
+      rBottom = rTop
+    ) => {
+      const rt = Math.min(rTop, w / 2, h / 2);
+      const rb = Math.min(rBottom, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + rt, y);
+      ctx.lineTo(x + w - rt, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + rt);
+      ctx.lineTo(x + w, y + h - rb);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - rb, y + h);
+      ctx.lineTo(x + rb, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - rb);
+      ctx.lineTo(x, y + rt);
+      ctx.quadraticCurveTo(x, y, x + rt, y);
+      ctx.closePath();
+    };
+
+    const resize = (): boolean => {
+      const nextW = Math.max(1, wrapper.clientWidth || wrapper.getBoundingClientRect().width || 320);
+      const nextH = Math.max(1, wrapper.clientHeight || wrapper.getBoundingClientRect().height || 360);
+      const nextDpr = Math.min(window.devicePixelRatio || 1, 2);
+      const nextCanvasW = Math.round(nextW * nextDpr);
+      const nextCanvasH = Math.round(nextH * nextDpr);
+
+      const changed =
+        nextW !== width ||
+        nextH !== height ||
+        canvas.width !== nextCanvasW ||
+        canvas.height !== nextCanvasH;
+
+      width = nextW;
+      height = nextH;
+      dpr = nextDpr;
+
+      if (changed) {
+        canvas.width = nextCanvasW;
+        canvas.height = nextCanvasH;
+      }
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return changed;
     };
 
     const drawCloud = (cx: number, cy: number, s: number, alpha: number) => {
@@ -231,8 +267,7 @@ export default function Hero3DShowcase({ onExplore }: Hero3DShowcaseProps) {
 
       // Wooden door
       ctx.fillStyle = '#5D3928';
-      ctx.beginPath();
-      ctx.roundRect(-22, -17, 13, 19, [6, 6, 0, 0]);
+      drawRoundedRect(-22, -17, 13, 19, 6, 0);
       ctx.fill();
       ctx.fillStyle = '#E8BE6E';
       ctx.beginPath();
@@ -567,8 +602,7 @@ export default function Hero3DShowcase({ onExplore }: Hero3DShowcaseProps) {
         const alpha = (1 - Math.abs(prog - 0.38) * 1.3) * 0.45;
         if (alpha > 0.02) {
           ctx.fillStyle = `rgba(255, 232, 175, ${alpha.toFixed(3)})`;
-          ctx.beginPath();
-          ctx.roundRect(rx - rw / 2, ry, rw, 2.5 + prog * 2.5, 4);
+          drawRoundedRect(rx - rw / 2, ry, rw, 2.5 + prog * 2.5, 4);
           ctx.fill();
         }
       }
@@ -714,7 +748,11 @@ export default function Hero3DShowcase({ onExplore }: Hero3DShowcaseProps) {
     resize();
     renderFrame(0.016);
 
-    const ro = new ResizeObserver(resize);
+    const ro = new ResizeObserver(() => {
+      if (resize()) {
+        renderFrame(0);
+      }
+    });
     ro.observe(wrapper);
 
     if (!prefersReduced) {
@@ -828,6 +866,7 @@ export default function Hero3DShowcase({ onExplore }: Hero3DShowcaseProps) {
               position: 'relative',
               width: '100%',
               height: '100%',
+              minHeight: '300px',
               borderRadius: '11px',
               overflow: 'hidden',
               backgroundColor: '#E9D6B8',
@@ -836,6 +875,8 @@ export default function Hero3DShowcase({ onExplore }: Hero3DShowcaseProps) {
             <canvas
               ref={canvasRef}
               style={{
+                position: 'absolute',
+                inset: 0,
                 display: 'block',
                 width: '100%',
                 height: '100%',
