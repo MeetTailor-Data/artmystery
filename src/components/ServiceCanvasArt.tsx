@@ -11,7 +11,8 @@ export type ServiceCanvasVariant =
   | 'tonal'
   | 'approval'
   | 'execution'
-  | 'delivery';
+  | 'delivery'
+  | 'contact';
 
 interface ServiceCanvasArtProps {
   variant: ServiceCanvasVariant;
@@ -843,6 +844,168 @@ export default function ServiceCanvasArt({ variant, label }: ServiceCanvasArtPro
       ctx.fillRect(cx - 10, cy + 2, 14, 2.5);
     };
 
+    const drawContact = (w: number, h: number, t: number) => {
+      // Warm sunlit parchment studio desk
+      const bg = ctx.createLinearGradient(0, 0, w, h);
+      bg.addColorStop(0, '#F6EDE0');
+      bg.addColorStop(0.55, '#ECDFCB');
+      bg.addColorStop(1, '#DFCEB4');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, w, h);
+
+      // Soft warm corner sun halo
+      const halo = ctx.createRadialGradient(w * 0.82, h * 0.18, 8, w * 0.82, h * 0.18, Math.max(w, h) * 0.55);
+      halo.addColorStop(0, 'rgba(255, 232, 178, 0.55)');
+      halo.addColorStop(1, 'rgba(255, 232, 178, 0)');
+      ctx.fillStyle = halo;
+      ctx.fillRect(0, 0, w, h);
+
+      // Subtle dashed correspondence flight path across sky
+      ctx.strokeStyle = 'rgba(138, 92, 60, 0.35)';
+      ctx.lineWidth = 1.6;
+      ctx.setLineDash([5, 5]);
+      ctx.beginPath();
+      ctx.moveTo(w * 0.12, h * 0.3);
+      ctx.quadraticCurveTo(w * 0.46, h * 0.04, w * 0.86, h * 0.28);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Tiny studio location pin on the right destination
+      const pinX = w * 0.86;
+      const pinY = h * 0.28;
+      const pinPulse = 6 + ((t * 14) % 16);
+      ctx.strokeStyle = `rgba(168, 78, 55, ${Math.max(0, 1 - pinPulse / 22) * 0.55})`;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(pinX, pinY, pinPulse, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = '#A84E37';
+      ctx.beginPath();
+      ctx.arc(pinX, pinY, 5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Gliding origami paper plane along the dashed arc
+      const p = (t * 0.24) % 1;
+      const p0x = w * 0.12, p0y = h * 0.3;
+      const p1x = w * 0.46, p1y = h * 0.04;
+      const p2x = w * 0.86, p2y = h * 0.28;
+      const px = (1 - p) * (1 - p) * p0x + 2 * (1 - p) * p * p1x + p * p * p2x;
+      const py = (1 - p) * (1 - p) * p0y + 2 * (1 - p) * p * p1y + p * p * p2y;
+      const dx = 2 * (1 - p) * (p1x - p0x) + 2 * p * (p2x - p1x);
+      const dy = 2 * (1 - p) * (p1y - p0y) + 2 * p * (p2y - p1y);
+      ctx.save();
+      ctx.translate(px, py);
+      ctx.rotate(Math.atan2(dy, dx));
+      ctx.fillStyle = '#FFFDF9';
+      ctx.strokeStyle = '#3B3028';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(11, 0);
+      ctx.lineTo(-9, -6);
+      ctx.lineTo(-5, 0);
+      ctx.lineTo(-9, 6);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+
+      // Centered floating cream envelope with gentle breathing bob
+      const ex = w * 0.5;
+      const ey = h * 0.6 + Math.sin(t * 1.4) * 4;
+      const ew = Math.min(w * 0.58, 190);
+      const eh = ew * 0.62;
+      const lift = (Math.sin(t * 1.6) * 0.5 + 0.5) * eh * 0.3;
+
+      // Soft ground shadow under envelope
+      ctx.fillStyle = 'rgba(58, 42, 30, 0.16)';
+      ctx.beginPath();
+      ctx.ellipse(ex, ey + eh * 0.62, ew * 0.46, eh * 0.12, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Envelope back
+      ctx.fillStyle = '#EFE3CF';
+      ctx.strokeStyle = '#3A2E26';
+      ctx.lineWidth = 1.6;
+      drawRoundRect(ctx, ex - ew / 2, ey - eh / 2, ew, eh, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      // Letter card gently peeking out of envelope
+      const lx = ex - ew * 0.38;
+      const ly = ey - eh * 0.42 - lift;
+      const lw = ew * 0.76;
+      const lh = eh * 0.74;
+      ctx.fillStyle = '#FFFDF9';
+      ctx.strokeStyle = 'rgba(58, 46, 38, 0.4)';
+      ctx.lineWidth = 1.2;
+      drawRoundRect(ctx, lx, ly, lw, lh, 4);
+      ctx.fill();
+      ctx.stroke();
+
+      // Delicate handwritten lines on the peeking letter
+      ctx.strokeStyle = 'rgba(92, 74, 58, 0.45)';
+      ctx.lineWidth = 1.6;
+      ctx.lineCap = 'round';
+      for (let i = 0; i < 3; i++) {
+        const lineY = ly + 16 + i * 11;
+        ctx.beginPath();
+        ctx.moveTo(lx + 14, lineY);
+        ctx.lineTo(lx + lw - (i === 2 ? 36 : 16), lineY);
+        ctx.stroke();
+      }
+
+      // Envelope front side flaps
+      ctx.fillStyle = '#F7EFE2';
+      ctx.strokeStyle = '#3A2E26';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(ex - ew / 2, ey - eh / 2);
+      ctx.lineTo(ex, ey + eh * 0.08);
+      ctx.lineTo(ex - ew / 2, ey + eh / 2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(ex + ew / 2, ey - eh / 2);
+      ctx.lineTo(ex, ey + eh * 0.08);
+      ctx.lineTo(ex + ew / 2, ey + eh / 2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Envelope bottom flap
+      ctx.fillStyle = '#EFE4D2';
+      ctx.beginPath();
+      ctx.moveTo(ex - ew / 2, ey + eh / 2);
+      ctx.lineTo(ex, ey - eh * 0.02);
+      ctx.lineTo(ex + ew / 2, ey + eh / 2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Terracotta wax seal on the flap
+      ctx.fillStyle = '#A84E37';
+      ctx.beginPath();
+      ctx.arc(ex, ey + eh * 0.14, 12, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#E8BE82';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.arc(ex, ey + eh * 0.14, 7.5, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Floating subtle golden dust motes
+      for (let i = 0; i < 8; i++) {
+        const mx = w * (((i * 29) % 100) / 100) + Math.sin(t * 0.8 + i) * 8;
+        const my = h * (0.2 + ((i * 19) % 60) / 100) + Math.cos(t * 1.1 + i) * 5;
+        ctx.fillStyle = `rgba(196, 148, 78, ${(0.25 + 0.25 * Math.sin(t * 2 + i)).toFixed(2)})`;
+        ctx.beginPath();
+        ctx.arc(mx, my, 2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    };
+
     const renderFrame = (dt: number) => {
       elapsed += dt;
       ctx.clearRect(0, 0, width, height);
@@ -880,6 +1043,9 @@ export default function ServiceCanvasArt({ variant, label }: ServiceCanvasArtPro
           break;
         case 'delivery':
           drawDelivery(width, height, elapsed);
+          break;
+        case 'contact':
+          drawContact(width, height, elapsed);
           break;
       }
     };

@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { db } from '@/lib/firebase';
 import { collection, addDoc } from 'firebase/firestore';
 import { gsap } from 'gsap';
-import { SketchImagePlaceholder } from './Services';
 import PaintCanvas from '@/components/PaintCanvas';
+import ServiceCanvasArt from '@/components/ServiceCanvasArt';
 import { useAuth } from '@/lib/AuthContext';
 
 gsap.registerPlugin();
@@ -157,7 +157,18 @@ export default function Contact({ preset, clearPreset }: ContactProps) {
         {/* LEFT: Illustration & Contact details */}
         <div className="con-left" style={{ display: 'flex', flexDirection: 'column', gap: '2.5rem' }}>
           <div style={{ position: 'relative' }} className="sketch-shadow">
-            <SketchImagePlaceholder aspect="75%" label="Whispering Shadows — Pencil Study" src="/images/art-2.webp" />
+            <div
+              style={{
+                position: 'relative',
+                width: '100%',
+                paddingBottom: '75%',
+                backgroundColor: 'var(--paper-bg-dark)',
+                overflow: 'hidden',
+              }}
+              className="sketch-border"
+            >
+              <ServiceCanvasArt variant="contact" label="Studio Correspondence — Direct Inquiries" />
+            </div>
           </div>
 
           <div>
