@@ -24,7 +24,6 @@ export default function Home({ onNav, artworks }: { onNav: (p: string) => void; 
   const eyebrowRef = useRef<HTMLParagraphElement>(null);
   const subRef     = useRef<HTMLParagraphElement>(null);
   const btnGroupRef = useRef<HTMLDivElement>(null);
-  const portraitRef = useRef<HTMLDivElement>(null);
   const featRef    = useRef<HTMLElement>(null);
   const philRef    = useRef<HTMLElement>(null);
   const statsRef   = useRef<HTMLElement>(null);
@@ -44,8 +43,7 @@ export default function Home({ onNav, artworks }: { onNav: (p: string) => void; 
     }
     
     tl.to(subRef.current, { opacity: 1, y: 0, duration: 0.6, ease: 'power3.out' }, '-=0.5')
-      .to(btnGroupRef.current, { opacity: 1, y: 0, duration: 0.5, ease: 'power3.out' }, '-=0.4')
-      .to(portraitRef.current, { opacity: 1, scale: 1, duration: 0.85, ease: 'back.out(1.2)' }, '-=0.6');
+      .to(btnGroupRef.current, { opacity: 1, y: 0, duration: 0.5, ease: 'power3.out' }, '-=0.4');
 
     gsap.fromTo('.art-card-item',
       { opacity: 0, y: 30 },
@@ -68,85 +66,70 @@ export default function Home({ onNav, artworks }: { onNav: (p: string) => void; 
 
   return (
     <div>
-      {/* HERO SECTION */}
+      {/* HERO SECTION (full-screen animated nature canvas, fits strictly above marquee) */}
       <section 
         id="hero-section"
         ref={heroRef} 
         style={{
           position: 'relative',
-          minHeight: '100vh',
-          display: 'grid',
-          gridTemplateColumns: '1fr 1.22fr',
+          height: 'calc(100vh - 72px - 44px)',
+          minHeight: '520px',
+          display: 'flex',
           alignItems: 'center',
-          gap: '2.5rem',
-          padding: '2.5rem 3.5rem 4rem',
+          padding: 0,
           overflow: 'hidden',
           zIndex: 2,
         }}
       >
+        {/* Full-bleed living nature canvas background with 44% left veil */}
+        <Hero3DShowcase artworks={artworks} onExplore={() => onNav('gallery')} />
+
         {/* Left Side Intro Text */}
-        <div style={{ position: 'relative', zIndex: 3 }}>
-          <p ref={eyebrowRef} className="eyebrow" style={{ marginBottom: '1.5rem', opacity: 0, transform: 'translateY(15px)' }}>
+        <div style={{ position: 'relative', zIndex: 3, maxWidth: '780px', padding: '1.5rem 4rem' }}>
+          <p ref={eyebrowRef} className="eyebrow" style={{ marginBottom: '1.15rem', opacity: 0, transform: 'translateY(15px)', color: '#4A433C' }}>
             ArtMystery · Mudra Tailor — Contemporary Fine Art
           </p>
 
           <h1 ref={titleRef} style={{
             fontFamily: "var(--font-serif)",
-            fontSize: 'clamp(3.3rem, 6.5vw, 5.5rem)',
+            fontSize: 'clamp(2.8rem, 5.4vw, 4.9rem)',
             fontWeight: 700,
-            lineHeight: 1.05,
-            marginBottom: '1.8rem',
-            color: 'var(--charcoal)'
+            lineHeight: 1.03,
+            marginBottom: '1.35rem',
+            color: 'var(--charcoal)',
+            textShadow: '0 2px 18px rgba(250, 246, 238, 0.55)',
           }}>
             <span style={{ display: 'block', overflow: 'hidden', paddingBottom: '0.2em', marginBottom: '-0.2em' }}>
-              <span className="char-line" style={{ display: 'block', transform: 'translateY(115%)' }}>Capturing life</span>
+              <span className="char-line" style={{ display: 'block', transform: 'translateY(115%)', whiteSpace: 'nowrap' }}>Capturing life</span>
             </span>
             <span style={{ display: 'block', overflow: 'hidden', paddingBottom: '0.2em', marginBottom: '-0.2em' }}>
-              <span className="char-line" style={{ display: 'block', transform: 'translateY(115%)', fontStyle: 'italic', color: 'var(--pencil-gray)' }}>where carbon</span>
+              <span className="char-line" style={{ display: 'block', transform: 'translateY(115%)', fontStyle: 'italic', color: '#5C554E', whiteSpace: 'nowrap' }}>where carbon</span>
             </span>
             <span style={{ display: 'block', overflow: 'hidden', paddingBottom: '0.2em', marginBottom: '-0.2em' }}>
-              <span className="char-line" style={{ display: 'block', transform: 'translateY(115%)' }}>meets the light.</span>
+              <span className="char-line" style={{ display: 'block', transform: 'translateY(115%)', whiteSpace: 'nowrap' }}>meets the light.</span>
             </span>
           </h1>
 
           <p ref={subRef} style={{
-            fontSize: 'clamp(0.85rem, 1.2vw, 1rem)',
-            color: 'var(--pencil-gray)',
+            fontSize: 'clamp(0.88rem, 1.1vw, 0.98rem)',
+            color: '#3F3933',
             opacity: 0,
             transform: 'translateY(15px)',
-            marginBottom: '2rem',
+            marginBottom: '1.75rem',
             lineHeight: 1.65,
-            maxWidth: '560px'
+            maxWidth: '510px'
           }}>
             An organic notebook of custom paintings, portraits, and sketches crafted from warm ochres, siennas, and raw graphite.
           </p>
 
-          <div ref={btnGroupRef} className="hero-btn-group" style={{ display: 'flex', gap: '1.2rem', opacity: 0, transform: 'translateY(15px)' }}>
-            <button onClick={() => onNav('gallery')} className="btn-border">
+          <div ref={btnGroupRef} className="hero-btn-group" style={{ display: 'flex', gap: '1.15rem', opacity: 0, transform: 'translateY(15px)', flexWrap: 'wrap' }}>
+            <button onClick={() => onNav('gallery')} className="btn-border" style={{ backgroundColor: 'rgba(250, 246, 238, 0.78)', backdropFilter: 'blur(6px)' }}>
               <span>Collection</span>
             </button>
-            <button onClick={() => onNav('commissions')} className="btn-border" style={{ borderStyle: 'dashed' }}>
+            <button onClick={() => onNav('commissions')} className="btn-border" style={{ borderStyle: 'dashed', backgroundColor: 'rgba(250, 246, 238, 0.78)', backdropFilter: 'blur(6px)' }}>
               <span>Commission</span>
             </button>
           </div>
-        </div>
-
-        {/* Right Side: Interactive 3D Gallery Showcase */}
-        <div ref={portraitRef} style={{ display: 'flex', justifyContent: 'center', width: '100%', opacity: 0, scale: 0.95, position: 'relative' }}>
-          <Hero3DShowcase artworks={artworks} onExplore={() => onNav('gallery')} />
-        </div>
-
-        {/* Scroll Hint */}
-        <div className="scroll-hint" style={{
-          position: 'absolute',
-          bottom: '2rem',
-          left: '4rem',
-          display: 'flex',
-          alignItems: 'center',
-          gap: '1rem'
-        }}>
-          <div style={{ width: '40px', height: '1.5px', background: 'var(--pencil-border)' }} />
-          <span style={{ fontSize: '0.62rem', letterSpacing: '0.2em', color: 'var(--charcoal)', textTransform: 'uppercase' }}>Scroll down</span>
         </div>
       </section>
 
