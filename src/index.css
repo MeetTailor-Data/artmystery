@@ -40,11 +40,13 @@ button:focus-visible {
 html {
   scroll-behavior: smooth;
   background-color: var(--paper-bg);
+  transition: background-color 0.35s ease;
 }
 
 body {
   background-color: var(--paper-bg);
   color: var(--charcoal);
+  transition: background-color 0.35s ease, color 0.35s ease;
   font-family: var(--font-sans);
   font-size: 1.04rem;
   overflow-x: hidden;

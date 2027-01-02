@@ -14,6 +14,7 @@ import Payment       from '@/pages/Payment';
 import Login         from '@/pages/Login';
 import { initBrushTrail } from '@/lib/paint';
 import Chatbot  from '@/components/Chatbot';
+import PaletteSwitcher from '@/components/PaletteSwitcher';
 import { useArtCatalog } from '@/hooks/useArtCatalog';
 import { AuthProvider } from '@/lib/AuthContext';
 import { useWishlist } from '@/hooks/useWishlist';
@@ -213,6 +214,7 @@ function AppContent() {
 
           <Footer onNav={navigate} />
 
+          <PaletteSwitcher />
           <Chatbot />
     </>
   );
