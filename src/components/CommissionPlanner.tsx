@@ -104,7 +104,7 @@ export default function CommissionPlanner({ onSuccess }: CommissionPlannerProps)
 
   useEffect(() => {
     if (user) {
-      if (user.displayName) setClientName((prev) => prev || user.displayName || '');
+      if (user.displayName) setClientName(user.displayName);
       if (user.email) setClientEmail(user.email);
       getDoc(doc(db, 'users', user.uid))
         .then((snap) => {
@@ -442,7 +442,15 @@ export default function CommissionPlanner({ onSuccess }: CommissionPlannerProps)
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem' }}>
                   <div className="form-field">
                     <label htmlFor="comp-name">Your Name *</label>
-                    <input type="text" id="comp-name" value={clientName} onChange={(e) => setClientName(e.target.value)} required />
+                    <input
+                      type="text"
+                      id="comp-name"
+                      value={user.displayName || clientName}
+                      onChange={(e) => setClientName(e.target.value)}
+                      readOnly={Boolean(user.displayName)}
+                      required
+                      style={user.displayName ? { opacity: 0.82, cursor: 'not-allowed' } : undefined}
+                    />
                   </div>
                   <div className="form-field">
                     <label htmlFor="comp-phone">WhatsApp / Phone *</label>

@@ -39,8 +39,8 @@ export default function Payment({ amount, description, refImage, onDone }: Payme
 
   useEffect(() => {
     if (user) {
-      if (user.displayName) setName((prev) => prev || user.displayName || '');
-      if (user.email) setEmail((prev) => prev || user.email || '');
+      if (user.displayName) setName(user.displayName);
+      if (user.email) setEmail(user.email);
       // Auto-fill saved phone number from user profile (Firestore + instant localStorage cache)
       getDoc(doc(db, 'users', user.uid))
         .then((snap) => {
@@ -212,7 +212,11 @@ export default function Payment({ amount, description, refImage, onDone }: Payme
               <label htmlFor="pay-name">Full Name *</label>
               <input
                 id="pay-name" type="text" placeholder="Ananya Shah"
-                value={name} onChange={e => setName(e.target.value)} required
+                value={user.displayName || name}
+                onChange={e => setName(e.target.value)}
+                readOnly={Boolean(user.displayName)}
+                required
+                style={user.displayName ? { opacity: 0.85, cursor: 'not-allowed' } : undefined}
               />
             </div>
 
@@ -220,11 +224,11 @@ export default function Payment({ amount, description, refImage, onDone }: Payme
               <label htmlFor="pay-email">Email Address *</label>
               <input
                 id="pay-email" type="email" placeholder="you@example.com"
-                value={email} onChange={e => setEmail(e.target.value)} required readOnly
+                value={user.email || email} onChange={e => setEmail(e.target.value)} required readOnly
                 style={{ opacity: 0.85, cursor: 'not-allowed' }}
               />
               <span style={{ fontSize: '0.68rem', color: 'var(--pencil-gray)', display: 'block', marginTop: '0.2rem' }}>
-                Linked to your signed-in Google account.
+                Linked to your signed-in account.
               </span>
             </div>
 

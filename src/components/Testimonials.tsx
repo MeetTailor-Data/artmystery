@@ -82,12 +82,12 @@ export default function Testimonials() {
     );
   }, []);
 
-  // Pre-fill name when user signs in
+  // Pre-fill verified name when user signs in
   useEffect(() => {
-    if (user?.displayName && !name) {
+    if (user?.displayName) {
       setName(user.displayName);
     }
-  }, [user, name]);
+  }, [user]);
 
   // Real-time Firestore listener for submitted reviews
   useEffect(() => {
@@ -307,11 +307,13 @@ export default function Testimonials() {
                 <input
                   id="review-name"
                   type="text"
-                  value={name}
+                  value={user.displayName || name}
                   onChange={(e) => setName(e.target.value)}
+                  readOnly={Boolean(user.displayName)}
                   placeholder="Aarav Shah"
                   maxLength={80}
                   required
+                  style={user.displayName ? { opacity: 0.85, cursor: 'not-allowed' } : undefined}
                 />
               </div>
 

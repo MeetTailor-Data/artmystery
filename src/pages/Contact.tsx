@@ -256,7 +256,16 @@ export default function Contact({ preset, clearPreset }: ContactProps) {
 
                   <div className="form-field">
                     <label htmlFor="con-name">Your name</label>
-                    <input id="con-name" name="name" type="text" defaultValue={user.displayName || ''} placeholder="Ananya Shah" required />
+                    <input
+                      id="con-name"
+                      name="name"
+                      type="text"
+                      defaultValue={user.displayName || ''}
+                      readOnly={Boolean(user.displayName)}
+                      placeholder="Ananya Shah"
+                      required
+                      style={user.displayName ? { opacity: 0.85, cursor: 'not-allowed' } : undefined}
+                    />
                   </div>
 
                   <div className="form-field">
