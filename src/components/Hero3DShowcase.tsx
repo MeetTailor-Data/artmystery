@@ -707,15 +707,13 @@ export default function Hero3DShowcase({ isNight = false }: Hero3DShowcaseProps)
         }}
       />
 
-      {/* Soft 44% veil on left side (adapts cleanly for Day & Night) */}
+      {/* Soft 44% veil on left side (adapts cleanly for Day & Night and strengthens slightly on mobile) */}
       <div
+        className={isNight ? 'hero-veil hero-veil-night' : 'hero-veil hero-veil-day'}
         style={{
           position: 'absolute',
           inset: 0,
           zIndex: 1,
-          background: isNight
-            ? 'linear-gradient(102deg, rgba(13, 17, 29, 0.72) 0%, rgba(13, 17, 29, 0.46) 38%, rgba(13, 17, 29, 0.16) 64%, rgba(13, 17, 29, 0) 100%)'
-            : 'linear-gradient(102deg, rgba(250, 246, 238, 0.62) 0%, rgba(250, 246, 238, 0.44) 34%, rgba(250, 246, 238, 0.18) 58%, rgba(250, 246, 238, 0.04) 84%, rgba(250, 246, 238, 0) 100%)',
           transition: 'background 0.6s ease',
         }}
       />
@@ -735,6 +733,23 @@ export default function Hero3DShowcase({ isNight = false }: Hero3DShowcaseProps)
           transition: 'background 0.6s ease',
         }}
       />
+
+      <style>{`
+        .hero-veil-day {
+          background: linear-gradient(102deg, rgba(250, 246, 238, 0.62) 0%, rgba(250, 246, 238, 0.44) 34%, rgba(250, 246, 238, 0.18) 58%, rgba(250, 246, 238, 0.04) 84%, rgba(250, 246, 238, 0) 100%);
+        }
+        .hero-veil-night {
+          background: linear-gradient(102deg, rgba(13, 17, 29, 0.72) 0%, rgba(13, 17, 29, 0.46) 38%, rgba(13, 17, 29, 0.16) 64%, rgba(13, 17, 29, 0) 100%);
+        }
+        @media (max-width: 768px) {
+          .hero-veil-day {
+            background: linear-gradient(180deg, rgba(250, 246, 238, 0.68) 0%, rgba(250, 246, 238, 0.56) 58%, rgba(250, 246, 238, 0.28) 100%);
+          }
+          .hero-veil-night {
+            background: linear-gradient(180deg, rgba(13, 17, 29, 0.74) 0%, rgba(13, 17, 29, 0.58) 58%, rgba(13, 17, 29, 0.34) 100%);
+          }
+        }
+      `}</style>
     </div>
   );
 }

@@ -126,6 +126,7 @@ export default function Home({ onNav, artworks }: { onNav: (p: string) => void; 
         {/* Day / Night toggle pill */}
         <button
           type="button"
+          className="hero-mode-toggle"
           onClick={() => setIsNight((n) => !n)}
           aria-label="Toggle day or night mode"
           style={{
@@ -155,7 +156,7 @@ export default function Home({ onNav, artworks }: { onNav: (p: string) => void; 
         </button>
 
         {/* Left Side Intro Text */}
-        <div style={{ position: 'relative', zIndex: 3, maxWidth: '780px', padding: '1.5rem 4rem' }}>
+        <div className="hero-text-wrap" style={{ position: 'relative', zIndex: 3, maxWidth: '780px', padding: '1.5rem 4rem' }}>
           <p ref={eyebrowRef} className="eyebrow" style={{ marginBottom: '1.15rem', opacity: 0, transform: 'translateY(15px)', color: isNight ? 'rgba(247, 233, 200, 0.86)' : '#4A433C', transition: 'color 0.5s ease' }}>
             ArtMystery · Mudra Tailor — Contemporary Fine Art
           </p>
@@ -241,7 +242,7 @@ export default function Home({ onNav, artworks }: { onNav: (p: string) => void; 
         />
 
         <div className="section-padding" style={{ maxWidth: 1200, margin: '0 auto', position: 'relative', zIndex: 2 }}>
-          <div style={{ marginBottom: '4rem', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
+          <div className="latest-studies-header" style={{ marginBottom: '4rem', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: '1rem', flexWrap: 'wrap' }}>
           <div>
             <span className="eyebrow" style={{ display: 'block', marginBottom: '0.4rem' }}>Featured Creations</span>
             <h2 style={{ fontFamily: "var(--font-serif)", fontSize: 'clamp(2rem, 4vw, 2.8rem)', fontWeight: 300, color: 'var(--charcoal)' }}>
@@ -450,21 +451,48 @@ export default function Home({ onNav, artworks }: { onNav: (p: string) => void; 
       <style>{`
         @media (max-width: 900px) {
           #hero-section {
-            grid-template-columns: 1fr !important;
-            gap: 3rem !important;
-            padding: 6rem 1.5rem 3rem !important;
-            text-align: center;
+            height: auto !important;
+            min-height: calc(100svh - 72px - 44px) !important;
+            padding: 0 !important;
+            align-items: center !important;
+          }
+          .hero-text-wrap {
+            padding: 4.5rem 1.5rem 2.8rem !important;
+            max-width: 100% !important;
+            text-align: left !important;
+          }
+          .hero-text-wrap .char-line {
+            white-space: normal !important;
+          }
+          .hero-mode-toggle {
+            top: 0.9rem !important;
+            right: 0.9rem !important;
+            padding: 0.36rem 0.78rem !important;
+            font-size: 0.58rem !important;
           }
           .hero-btn-group {
-            justify-content: center !important;
+            justify-content: flex-start !important;
             flex-wrap: wrap !important;
+            gap: 0.75rem !important;
           }
-          .scroll-hint {
-            display: none !important;
+          .latest-studies-header {
+            margin-bottom: 2.5rem !important;
           }
           .promo-grid {
             grid-template-columns: 1fr !important;
             gap: 3rem !important;
+          }
+        }
+        @media (max-width: 480px) {
+          .hero-text-wrap {
+            padding: 4.2rem 1.25rem 2.4rem !important;
+          }
+          .hero-text-wrap h1 {
+            font-size: clamp(2.35rem, 11vw, 3.2rem) !important;
+          }
+          .hero-btn-group .btn-border {
+            padding: 0.75rem 1.45rem !important;
+            font-size: 0.7rem !important;
           }
         }
         @media (max-width: 768px) {

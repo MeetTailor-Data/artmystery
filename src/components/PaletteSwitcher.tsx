@@ -126,6 +126,7 @@ export default function PaletteSwitcher() {
   return (
     <div
       ref={boxRef}
+      className="palette-switcher-root"
       style={{
         position: 'fixed',
         left: '1.5rem',
@@ -142,9 +143,10 @@ export default function PaletteSwitcher() {
         <div
           role="menu"
           aria-label="Choose website color palette"
-          className="sketch-border"
+          className="sketch-border palette-switcher-menu"
           style={{
             width: '228px',
+            maxWidth: 'calc(100vw - 2rem)',
             padding: '0.75rem',
             backgroundColor: 'var(--paper-bg)',
             boxShadow: '0 16px 36px rgba(0, 0, 0, 0.18)',
@@ -234,6 +236,7 @@ export default function PaletteSwitcher() {
       {/* Compact floating palette trigger pill */}
       <button
         type="button"
+        className="palette-switcher-btn"
         aria-label="Change color palette"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
@@ -280,6 +283,21 @@ export default function PaletteSwitcher() {
           ))}
         </span>
       </button>
+
+      <style>{`
+        @media (max-width: 640px) {
+          .palette-switcher-root {
+            left: 0.85rem !important;
+            bottom: 0.85rem !important;
+          }
+          .palette-switcher-btn {
+            padding: 0.48rem 0.72rem !important;
+          }
+          .palette-switcher-menu {
+            width: 210px !important;
+          }
+        }
+      `}</style>
     </div>
   );
 }
