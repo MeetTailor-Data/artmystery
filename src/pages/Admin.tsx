@@ -4,9 +4,6 @@ import { auth, db } from '@/lib/firebase';
 import { getLocalOrders, updateLocalOrderStatus, deleteLocalOrder } from '@/lib/orderStore';
 import { escapeHtml, csvCell, safeImageUrl } from '@/lib/security';
 import {
-  signInWithEmailAndPassword,
-  signInWithPopup,
-  GoogleAuthProvider,
   signOut,
   onAuthStateChanged,
   type User,
@@ -62,10 +59,6 @@ interface Inquiry {
 export default function Admin({ artworks, addArtwork, updateArtwork, deleteArtwork, onLogout }: AdminProps) {
   const [user, setUser] = useState<User | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [authError, setAuthError] = useState('');
-  const [signingIn, setSigningIn] = useState(false);
 
   const [activeTab, setActiveTab] = useState<'orders' | 'inquiries' | 'catalog'>('orders');
   const [orders, setOrders] = useState<Order[]>([]);
@@ -89,20 +82,14 @@ export default function Admin({ artworks, addArtwork, updateArtwork, deleteArtwo
   const [confirmDeleteArtId, setConfirmDeleteArtId] = useState<string | null>(null);
   const [zoomImageUrl, setZoomImageUrl] = useState<string | null>(null);
 
-  // Firebase Auth state listener (fail closed if VITE_ADMIN_EMAIL is not configured)
+  // Firebase Auth state listener — strictly only authorized admin opens dashboard (fail closed)
   useEffect(() => {
     const allowedAdminEmail = (import.meta.env.VITE_ADMIN_EMAIL as string | undefined)?.trim().toLowerCase();
-    const unsub = onAuthStateChanged(auth, async (u) => {
-      if (u && (!allowedAdminEmail || u.email?.toLowerCase() !== allowedAdminEmail)) {
-        await signOut(auth);
-        setUser(null);
-        setAuthError(
-          allowedAdminEmail
-            ? 'This account is not authorized to access the admin dashboard.'
-            : 'Admin email is not configured (set VITE_ADMIN_EMAIL in environment variables).'
-        );
-      } else {
+    const unsub = onAuthStateChanged(auth, (u) => {
+      if (u && allowedAdminEmail && u.email?.toLowerCase() === allowedAdminEmail) {
         setUser(u);
+      } else {
+        setUser(null);
       }
       setAuthLoading(false);
     });
@@ -168,56 +155,6 @@ export default function Admin({ artworks, addArtwork, updateArtwork, deleteArtwo
     });
     return () => { unsubOrders(); if (unsubInquiries) unsubInquiries(); };
   }, [user]);
-
-  const handleLogin = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setSigningIn(true);
-    setAuthError('');
-    try {
-      const cred = await signInWithEmailAndPassword(auth, email, password);
-      const allowedAdminEmail = (import.meta.env.VITE_ADMIN_EMAIL as string | undefined)?.trim().toLowerCase();
-      if (!allowedAdminEmail || cred.user.email?.toLowerCase() !== allowedAdminEmail) {
-        await signOut(auth);
-        setAuthError(
-          allowedAdminEmail
-            ? 'This account is not authorized to access the admin dashboard.'
-            : 'Admin email is not configured (set VITE_ADMIN_EMAIL in environment variables).'
-        );
-      }
-    } catch {
-      setAuthError('Incorrect email or password. Please try again.');
-    }
-    setSigningIn(false);
-  };
-
-  const handleGoogleLogin = async () => {
-    setSigningIn(true);
-    setAuthError('');
-    try {
-      const provider = new GoogleAuthProvider();
-      provider.setCustomParameters({ prompt: 'select_account' });
-      const cred = await signInWithPopup(auth, provider);
-      const allowedAdminEmail = (import.meta.env.VITE_ADMIN_EMAIL as string | undefined)?.trim().toLowerCase();
-      if (!allowedAdminEmail || cred.user.email?.toLowerCase() !== allowedAdminEmail) {
-        await signOut(auth);
-        setAuthError(
-          allowedAdminEmail
-            ? 'This Google account is not authorized to access the admin dashboard.'
-            : 'Admin email is not configured (set VITE_ADMIN_EMAIL in environment variables).'
-        );
-      }
-    } catch (err) {
-      const code = (err as { code?: string })?.code;
-      if (code === 'auth/popup-closed-by-user') {
-        setAuthError('Sign-in popup was closed.');
-      } else if (code === 'auth/operation-not-allowed') {
-        setAuthError('Enable Google Sign-In in Firebase Console → Authentication → Sign-in method.');
-      } else {
-        setAuthError('Google sign-in failed. Please try again.');
-      }
-    }
-    setSigningIn(false);
-  };
 
   const handleLogout = async () => {
     await signOut(auth);
@@ -464,104 +401,9 @@ export default function Admin({ artworks, addArtwork, updateArtwork, deleteArtwo
     win.print();
   };
 
-  // Show spinner while checking auth state
-  if (authLoading) {
-    return (
-      <div style={{ minHeight: '80vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <span style={{ fontFamily: 'var(--font-serif)', fontSize: '1.2rem', color: 'var(--pencil-gray)' }}>
-          Loading…
-        </span>
-      </div>
-    );
-  }
-
-  // Login screen
-  if (!user) {
-    return (
-      <div style={{ minHeight: '80vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '2rem' }}>
-        <div className="sketch-border-lg sketch-shadow" style={{
-          backgroundColor: 'var(--paper-bg)',
-          padding: '3rem 2rem',
-          maxWidth: '420px',
-          width: '100%',
-          textAlign: 'center'
-        }}>
-          <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: '2rem', marginBottom: '0.5rem', color: 'var(--charcoal)' }}>
-            Studio Gate
-          </h2>
-          <p style={{ fontSize: '0.85rem', color: 'var(--pencil-gray)', marginBottom: '2rem' }}>
-            Sign in to manage your catalog &amp; inquiries.
-          </p>
-
-          <form onSubmit={handleLogin} style={{ display: 'flex', flexDirection: 'column', gap: '1.2rem' }}>
-            <div className="form-field">
-              <label htmlFor="admin-email">Email</label>
-              <input
-                type="email"
-                id="admin-email"
-                placeholder="example@gmail.com"
-                value={email}
-                onChange={e => setEmail(e.target.value)}
-                required
-              />
-            </div>
-
-            <div className="form-field">
-              <label htmlFor="admin-password">Password</label>
-              <input
-                type="password"
-                id="admin-password"
-                placeholder="••••••••"
-                value={password}
-                onChange={e => setPassword(e.target.value)}
-                required
-                style={{ letterSpacing: '0.15em' }}
-              />
-            </div>
-
-            {authError && (
-              <span style={{ fontSize: '0.8rem', color: '#D9534F', fontWeight: 600 }}>
-                {authError}
-              </span>
-            )}
-
-            <button type="submit" className="btn-border" style={{ marginTop: '0.8rem' }} disabled={signingIn}>
-              <span>{signingIn ? 'Signing in…' : 'Enter Dashboard'}</span>
-            </button>
-
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.8rem', margin: '0.2rem 0' }}>
-              <span style={{ flex: 1, height: '1px', backgroundColor: 'var(--soft-beige)' }} />
-              <span style={{ fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.1em', color: 'var(--pencil-gray)' }}>or</span>
-              <span style={{ flex: 1, height: '1px', backgroundColor: 'var(--soft-beige)' }} />
-            </div>
-
-            <button
-              type="button"
-              onClick={handleGoogleLogin}
-              disabled={signingIn}
-              className="btn-border"
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '0.6rem',
-                backgroundColor: '#fff',
-                color: 'var(--charcoal)',
-                borderStyle: 'solid',
-              }}
-            >
-              <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
-                <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
-                <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
-                <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z"/>
-                <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
-              </svg>
-              <span>Sign in with Google</span>
-            </button>
-          </form>
-        </div>
-      </div>
-    );
+  // Blank screen while checking auth or for any signed-out / unauthorized account
+  if (authLoading || !user) {
+    return <div style={{ minHeight: '100vh' }} />;
   }
 
   return (
