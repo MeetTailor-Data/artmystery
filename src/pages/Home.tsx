@@ -206,9 +206,32 @@ export default function Home({ onNav, artworks }: { onNav: (p: string) => void; 
         </div>
       </div>
 
-      {/* SELECTED WORKS GALLERY */}
-      <section ref={featRef} className="section-padding" style={{ maxWidth: 1200, margin: '0 auto' }}>
-        <div style={{ marginBottom: '4rem', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
+      {/* SELECTED WORKS GALLERY with full-bleed warm gallery backdrop & parallax grid */}
+      <section
+        ref={featRef}
+        style={{
+          position: 'relative',
+          overflow: 'hidden',
+          background: 'linear-gradient(180deg, #F6EFE2 0%, #FAF6EE 48%, #F1E8D8 100%)',
+        }}
+      >
+        <StatsGridCanvas />
+
+        {/* Soft warm ochre & sienna ambient gallery wash pools */}
+        <div
+          aria-hidden="true"
+          style={{
+            position: 'absolute',
+            inset: 0,
+            pointerEvents: 'none',
+            zIndex: 0,
+            background:
+              'radial-gradient(ellipse 46% 52% at 10% 35%, rgba(212, 168, 114, 0.16) 0%, transparent 72%), radial-gradient(ellipse 48% 54% at 92% 68%, rgba(168, 108, 72, 0.13) 0%, transparent 72%), radial-gradient(ellipse 52% 40% at 50% 8%, rgba(255, 244, 220, 0.45) 0%, transparent 70%)',
+          }}
+        />
+
+        <div className="section-padding" style={{ maxWidth: 1200, margin: '0 auto', position: 'relative', zIndex: 2 }}>
+          <div style={{ marginBottom: '4rem', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
           <div>
             <span className="eyebrow" style={{ display: 'block', marginBottom: '0.4rem' }}>Featured Creations</span>
             <h2 style={{ fontFamily: "var(--font-serif)", fontSize: 'clamp(2rem, 4vw, 2.8rem)', fontWeight: 300, color: 'var(--charcoal)' }}>
@@ -271,6 +294,7 @@ export default function Home({ onNav, artworks }: { onNav: (p: string) => void; 
               </span>
             </div>
           ))}
+        </div>
         </div>
       </section>
 
