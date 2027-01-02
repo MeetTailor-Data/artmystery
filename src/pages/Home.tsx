@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { Sun, Moon } from 'lucide-react';
 import { SketchImagePlaceholder } from './Services';
 import Testimonials from '@/components/Testimonials';
 import Hero3DShowcase from '@/components/Hero3DShowcase';
@@ -18,7 +19,16 @@ const stats = [
 ];
 
 export default function Home({ onNav, artworks }: { onNav: (p: string) => void; artworks: Artwork[] }) {
-  const featuredArtworks = artworks.filter(art => art.featured);
+  const seen = new Set<string>();
+  const featuredArtworks = artworks
+    .filter(art => art.featured)
+    .filter(art => {
+      const key = `${art.title?.trim().toLowerCase()}|${art.image || ''}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    })
+    .slice(0, 3);
   const [isNight, setIsNight] = useState(false);
   const [scrollPct, setScrollPct] = useState(0);
 
@@ -140,7 +150,7 @@ export default function Home({ onNav, artworks }: { onNav: (p: string) => void; 
             transition: 'all 0.35s ease',
           }}
         >
-          <span>{isNight ? '☀️' : '🌙'}</span>
+          {isNight ? <Sun size={14} strokeWidth={1.8} /> : <Moon size={14} strokeWidth={1.8} />}
           <span>{isNight ? 'Golden Day' : 'Night Sky'}</span>
         </button>
 
