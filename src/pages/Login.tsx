@@ -13,6 +13,7 @@ export default function Login({ onSuccess, onCancel, reason }: LoginProps) {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [remember, setRemember] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [info, setInfo] = useState('');
@@ -54,7 +55,7 @@ export default function Login({ onSuccess, onCancel, reason }: LoginProps) {
     setBusy(true);
     try {
       if (mode === 'login') {
-        await signInWithEmail(email, password);
+        await signInWithEmail(email, password, remember);
         onSuccess();
       } else if (mode === 'signup') {
         if (!name.trim()) {
@@ -62,7 +63,7 @@ export default function Login({ onSuccess, onCancel, reason }: LoginProps) {
           setBusy(false);
           return;
         }
-        await signUpWithEmail(name, email, password);
+        await signUpWithEmail(name, email, password, remember);
         onSuccess();
       } else {
         await resetPassword(email);
@@ -80,7 +81,7 @@ export default function Login({ onSuccess, onCancel, reason }: LoginProps) {
     setInfo('');
     setBusy(true);
     try {
-      await signInWithGoogle();
+      await signInWithGoogle(remember);
       onSuccess();
     } catch (err) {
       setError(mapAuthError(err));
@@ -264,23 +265,46 @@ export default function Login({ onSuccess, onCancel, reason }: LoginProps) {
             </div>
           )}
 
-          {mode === 'login' && (
-            <button
-              type="button"
-              onClick={() => { setMode('reset'); setError(''); setInfo(''); }}
-              style={{
-                background: 'none',
-                border: 'none',
-                color: 'var(--pencil-gray)',
-                fontSize: '0.78rem',
-                textAlign: 'right',
-                cursor: 'pointer',
-                textDecoration: 'underline',
-                padding: 0,
-              }}
-            >
-              Forgot password?
-            </button>
+          {mode !== 'reset' && (
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.8rem', flexWrap: 'wrap' }}>
+              <label
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.45rem',
+                  fontSize: '0.78rem',
+                  color: 'var(--charcoal)',
+                  cursor: 'pointer',
+                  userSelect: 'none',
+                }}
+              >
+                <input
+                  type="checkbox"
+                  checked={remember}
+                  onChange={(e) => setRemember(e.target.checked)}
+                  style={{ accentColor: 'var(--charcoal)', width: '14px', height: '14px', cursor: 'pointer' }}
+                />
+                <span>Keep me signed in</span>
+              </label>
+
+              {mode === 'login' && (
+                <button
+                  type="button"
+                  onClick={() => { setMode('reset'); setError(''); setInfo(''); }}
+                  style={{
+                    background: 'none',
+                    border: 'none',
+                    color: 'var(--pencil-gray)',
+                    fontSize: '0.78rem',
+                    cursor: 'pointer',
+                    textDecoration: 'underline',
+                    padding: 0,
+                  }}
+                >
+                  Forgot password?
+                </button>
+              )}
+            </div>
           )}
 
           {error && (

@@ -1,9 +1,12 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import {
   GoogleAuthProvider,
+  browserLocalPersistence,
+  browserSessionPersistence,
   createUserWithEmailAndPassword,
   onAuthStateChanged,
   sendPasswordResetEmail,
+  setPersistence,
   signInWithEmailAndPassword,
   signInWithPopup,
   signOut,
@@ -15,9 +18,9 @@ import { auth } from './firebase';
 interface AuthContextValue {
   user: User | null;
   loading: boolean;
-  signInWithGoogle: () => Promise<User | null>;
-  signInWithEmail: (email: string, password: string) => Promise<User>;
-  signUpWithEmail: (name: string, email: string, password: string) => Promise<User>;
+  signInWithGoogle: (remember?: boolean) => Promise<User | null>;
+  signInWithEmail: (email: string, password: string, remember?: boolean) => Promise<User>;
+  signUpWithEmail: (name: string, email: string, password: string, remember?: boolean) => Promise<User>;
   resetPassword: (email: string) => Promise<void>;
   updateDisplayName: (name: string) => Promise<void>;
   signOutUser: () => Promise<void>;
@@ -37,19 +40,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => unsub();
   }, []);
 
-  const signInWithGoogle = async (): Promise<User | null> => {
+  const applyPersistence = async (remember = true) => {
+    await setPersistence(auth, remember ? browserLocalPersistence : browserSessionPersistence);
+  };
+
+  const signInWithGoogle = async (remember = true): Promise<User | null> => {
+    await applyPersistence(remember);
     const provider = new GoogleAuthProvider();
     provider.setCustomParameters({ prompt: 'select_account' });
     const cred = await signInWithPopup(auth, provider);
     return cred.user;
   };
 
-  const signInWithEmail = async (email: string, password: string): Promise<User> => {
+  const signInWithEmail = async (email: string, password: string, remember = true): Promise<User> => {
+    await applyPersistence(remember);
     const cred = await signInWithEmailAndPassword(auth, email.trim(), password);
     return cred.user;
   };
 
-  const signUpWithEmail = async (name: string, email: string, password: string): Promise<User> => {
+  const signUpWithEmail = async (name: string, email: string, password: string, remember = true): Promise<User> => {
+    await applyPersistence(remember);
     const cred = await createUserWithEmailAndPassword(auth, email.trim(), password);
     if (name.trim()) {
       await updateProfile(cred.user, { displayName: name.trim() });

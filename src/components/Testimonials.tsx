@@ -57,9 +57,22 @@ export default function Testimonials() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState(false);
+  const [slideIdx, setSlideIdx] = useState(0);
+  const [visibleCount, setVisibleCount] = useState(3);
 
   const adminEmail = (import.meta.env.VITE_ADMIN_EMAIL as string | undefined)?.trim().toLowerCase();
   const isAdmin = Boolean(user && adminEmail && user.email?.toLowerCase() === adminEmail);
+
+  // Responsive cards per slide (3 desktop, 2 tablet, 1 mobile)
+  useEffect(() => {
+    const updateCount = () => {
+      const w = window.innerWidth;
+      setVisibleCount(w >= 960 ? 3 : w >= 640 ? 2 : 1);
+    };
+    updateCount();
+    window.addEventListener('resize', updateCount);
+    return () => window.removeEventListener('resize', updateCount);
+  }, []);
 
   useEffect(() => {
     gsap.fromTo(
@@ -145,6 +158,7 @@ export default function Testimonials() {
       setRole('');
       setText('');
       setRating(5);
+      setSlideIdx(0);
       setSuccess(true);
       setShowForm(false);
     } catch (err) {
@@ -164,6 +178,9 @@ export default function Testimonials() {
   };
 
   const allTestimonials = [...reviews, ...defaultTestimonials];
+  const maxSlide = Math.max(0, allTestimonials.length - visibleCount);
+  const currentSlide = Math.min(slideIdx, maxSlide);
+  const slideWidthPct = 100 / visibleCount;
 
   return (
     <section
@@ -341,120 +358,211 @@ export default function Testimonials() {
           </div>
         )}
 
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
-            gap: '2rem',
-          }}
-        >
-          {allTestimonials.map((t, i) => {
-            const isFirestoreReview = Boolean(t.id && !t.id.startsWith('default-'));
-            const canDelete = isFirestoreReview && user && (user.uid === t.userId || isAdmin);
+        {/* Horizontal Slider (Newest first) */}
+        <div style={{ position: 'relative' }}>
+          <div style={{ overflow: 'hidden', padding: '0.5rem 0 1.5rem' }}>
+            <div
+              style={{
+                display: 'flex',
+                transform: `translateX(-${currentSlide * slideWidthPct}%)`,
+                transition: 'transform 0.55s cubic-bezier(0.22, 1, 0.36, 1)',
+              }}
+            >
+              {allTestimonials.map((t, i) => {
+                const isFirestoreReview = Boolean(t.id && !t.id.startsWith('default-'));
+                const canDelete = isFirestoreReview && user && (user.uid === t.userId || isAdmin);
 
-            return (
-              <div
-                key={t.id || i}
-                className="test-card sketch-border sketch-shadow"
-                style={{
-                  backgroundColor: 'var(--paper-bg)',
-                  padding: '2.2rem 2rem',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '1.2rem',
-                  borderRadius:
-                    i % 2 === 0
-                      ? '255px 15px 225px 15px/15px 225px 15px 255px'
-                      : '15px 225px 15px 255px/255px 15px 225px 15px',
-                }}
-              >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <div style={{ display: 'flex', gap: '0.2rem' }}>
-                    {Array.from({ length: Math.max(1, Math.min(5, t.rating || 5)) }).map((_, starIndex) => (
-                      <svg
-                        key={starIndex}
-                        viewBox="0 0 24 24"
-                        fill="var(--charcoal)"
-                        stroke="var(--charcoal)"
-                        strokeWidth="1.5"
-                        style={{ width: '15px', height: '15px' }}
-                      >
-                        <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
-                      </svg>
-                    ))}
-                  </div>
-
-                  {canDelete && t.id && (
-                    <button
-                      type="button"
-                      onClick={() => handleDelete(t.id!)}
-                      style={{
-                        background: 'none',
-                        border: 'none',
-                        fontSize: '0.68rem',
-                        letterSpacing: '0.08em',
-                        textTransform: 'uppercase',
-                        color: 'var(--pencil-gray)',
-                        cursor: 'pointer',
-                        textDecoration: 'underline',
-                      }}
-                    >
-                      Delete
-                    </button>
-                  )}
-                </div>
-
-                <p
-                  style={{
-                    fontFamily: 'var(--font-serif)',
-                    fontStyle: 'italic',
-                    fontSize: '1.05rem',
-                    lineHeight: '1.65',
-                    color: 'var(--charcoal)',
-                    flexGrow: 1,
-                  }}
-                >
-                  “{t.text}”
-                </p>
-
-                <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginTop: '0.5rem' }}>
+                return (
                   <div
-                    className="sketch-border-sm"
+                    key={t.id || i}
                     style={{
-                      width: '42px',
-                      height: '42px',
-                      borderRadius: '50%',
-                      backgroundColor: 'var(--soft-beige)',
+                      flex: `0 0 ${slideWidthPct}%`,
+                      minWidth: 0,
+                      padding: '0 0.85rem',
+                      boxSizing: 'border-box',
                       display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      overflow: 'hidden',
                     }}
                   >
-                    <svg
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="var(--pencil-gray)"
-                      strokeWidth="1.5"
-                      style={{ width: '20px', height: '20px' }}
+                    <div
+                      className="test-card sketch-border sketch-shadow"
+                      style={{
+                        width: '100%',
+                        backgroundColor: 'var(--paper-bg)',
+                        padding: '2.2rem 2rem',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '1.2rem',
+                        borderRadius:
+                          i % 2 === 0
+                            ? '255px 15px 225px 15px/15px 225px 15px 255px'
+                            : '15px 225px 15px 255px/255px 15px 225px 15px',
+                      }}
                     >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z"
-                      />
-                    </svg>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <div style={{ display: 'flex', gap: '0.2rem' }}>
+                          {Array.from({ length: Math.max(1, Math.min(5, t.rating || 5)) }).map((_, starIndex) => (
+                            <svg
+                              key={starIndex}
+                              viewBox="0 0 24 24"
+                              fill="var(--charcoal)"
+                              stroke="var(--charcoal)"
+                              strokeWidth="1.5"
+                              style={{ width: '15px', height: '15px' }}
+                            >
+                              <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
+                            </svg>
+                          ))}
+                        </div>
+
+                        {canDelete && t.id && (
+                          <button
+                            type="button"
+                            onClick={() => handleDelete(t.id!)}
+                            style={{
+                              background: 'none',
+                              border: 'none',
+                              fontSize: '0.68rem',
+                              letterSpacing: '0.08em',
+                              textTransform: 'uppercase',
+                              color: 'var(--pencil-gray)',
+                              cursor: 'pointer',
+                              textDecoration: 'underline',
+                            }}
+                          >
+                            Delete
+                          </button>
+                        )}
+                      </div>
+
+                      <p
+                        style={{
+                          fontFamily: 'var(--font-serif)',
+                          fontStyle: 'italic',
+                          fontSize: '1.05rem',
+                          lineHeight: '1.65',
+                          color: 'var(--charcoal)',
+                          flexGrow: 1,
+                        }}
+                      >
+                        “{t.text}”
+                      </p>
+
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginTop: '0.5rem' }}>
+                        <div
+                          className="sketch-border-sm"
+                          style={{
+                            width: '42px',
+                            height: '42px',
+                            borderRadius: '50%',
+                            backgroundColor: 'var(--soft-beige)',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            overflow: 'hidden',
+                            flexShrink: 0,
+                          }}
+                        >
+                          <svg
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="var(--pencil-gray)"
+                            strokeWidth="1.5"
+                            style={{ width: '20px', height: '20px' }}
+                          >
+                            <path
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z"
+                            />
+                          </svg>
+                        </div>
+                        <div style={{ minWidth: 0 }}>
+                          <h4 style={{ fontSize: '0.88rem', fontWeight: 600, color: 'var(--charcoal)', marginBottom: '0.1rem' }}>
+                            {t.name}
+                          </h4>
+                          <span style={{ fontSize: '0.72rem', color: 'var(--pencil-gray)' }}>{t.role}</span>
+                        </div>
+                      </div>
+                    </div>
                   </div>
-                  <div>
-                    <h4 style={{ fontSize: '0.88rem', fontWeight: 600, color: 'var(--charcoal)', marginBottom: '0.1rem' }}>
-                      {t.name}
-                    </h4>
-                    <span style={{ fontSize: '0.72rem', color: 'var(--pencil-gray)' }}>{t.role}</span>
-                  </div>
-                </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Slide Navigation Controls */}
+          {maxSlide > 0 && (
+            <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '1.2rem', marginTop: '0.5rem' }}>
+              <button
+                type="button"
+                aria-label="Previous reviews"
+                onClick={() => setSlideIdx((s) => Math.max(0, s - 1))}
+                disabled={currentSlide === 0}
+                className="sketch-border-sm"
+                style={{
+                  width: '40px',
+                  height: '40px',
+                  borderRadius: '50%',
+                  backgroundColor: currentSlide === 0 ? 'transparent' : 'var(--paper-bg)',
+                  color: 'var(--charcoal)',
+                  fontSize: '1.1rem',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  cursor: currentSlide === 0 ? 'not-allowed' : 'pointer',
+                  opacity: currentSlide === 0 ? 0.35 : 1,
+                  transition: 'opacity 0.2s, transform 0.2s',
+                }}
+              >
+                ←
+              </button>
+
+              <div style={{ display: 'flex', gap: '0.45rem', alignItems: 'center' }}>
+                {Array.from({ length: maxSlide + 1 }).map((_, idx) => (
+                  <button
+                    key={idx}
+                    type="button"
+                    aria-label={`Go to review slide ${idx + 1}`}
+                    onClick={() => setSlideIdx(idx)}
+                    style={{
+                      width: idx === currentSlide ? '24px' : '8px',
+                      height: '8px',
+                      borderRadius: '999px',
+                      border: 'none',
+                      padding: 0,
+                      cursor: 'pointer',
+                      backgroundColor: idx === currentSlide ? 'var(--charcoal)' : 'var(--soft-beige)',
+                      transition: 'width 0.3s ease, background-color 0.3s ease',
+                    }}
+                  />
+                ))}
               </div>
-            );
-          })}
+
+              <button
+                type="button"
+                aria-label="Next reviews"
+                onClick={() => setSlideIdx((s) => Math.min(maxSlide, s + 1))}
+                disabled={currentSlide === maxSlide}
+                className="sketch-border-sm"
+                style={{
+                  width: '40px',
+                  height: '40px',
+                  borderRadius: '50%',
+                  backgroundColor: currentSlide === maxSlide ? 'transparent' : 'var(--paper-bg)',
+                  color: 'var(--charcoal)',
+                  fontSize: '1.1rem',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  cursor: currentSlide === maxSlide ? 'not-allowed' : 'pointer',
+                  opacity: currentSlide === maxSlide ? 0.35 : 1,
+                  transition: 'opacity 0.2s, transform 0.2s',
+                }}
+              >
+                →
+              </button>
+            </div>
+          )}
         </div>
       </div>
     </section>
