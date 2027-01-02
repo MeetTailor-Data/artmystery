@@ -59,6 +59,8 @@ function compressImage(file: File, maxDim = 1600, quality = 0.85): Promise<strin
   });
 }
 
+const DRAFT_KEY = 'mudra_commission_draft_v1';
+
 export default function CommissionPlanner({ onSuccess }: CommissionPlannerProps) {
   const { user } = useAuth();
   const [step, setStep] = useState(1);
@@ -80,10 +82,30 @@ export default function CommissionPlanner({ onSuccess }: CommissionPlannerProps)
   });
   const [submitting, setSubmitting] = useState(false);
 
+  // Restore saved draft (medium/size/frame + jump straight to Step 4) after sign-in
+  useEffect(() => {
+    if (!user) return;
+    try {
+      const raw = sessionStorage.getItem(DRAFT_KEY);
+      if (!raw) return;
+      const draft = JSON.parse(raw) as { mediumId?: string; sizeId?: string; frameId?: string; resumeStep?: number };
+      const m = MEDIUMS.find((item) => item.id === draft.mediumId);
+      const s = SIZES.find((item) => item.id === draft.sizeId);
+      const f = FRAMES.find((item) => item.id === draft.frameId);
+      if (m) setMedium(m);
+      if (s) setSize(s);
+      if (f) setFrame(f);
+      if (draft.resumeStep === 4) setStep(4);
+      sessionStorage.removeItem(DRAFT_KEY);
+    } catch {
+      // Ignore malformed draft
+    }
+  }, [user]);
+
   useEffect(() => {
     if (user) {
       if (user.displayName) setClientName((prev) => prev || user.displayName || '');
-      if (user.email) setClientEmail((prev) => prev || user.email || '');
+      if (user.email) setClientEmail(user.email);
       getDoc(doc(db, 'users', user.uid))
         .then((snap) => {
           const savedPhone = snap.exists() ? (snap.data()?.phone as string | undefined) : undefined;
@@ -99,7 +121,37 @@ export default function CommissionPlanner({ onSuccess }: CommissionPlannerProps)
   const estPrice = Math.round(medium.basePrice * size.mult) + frame.price;
   const advanceAmount = Math.round(estPrice / 2);
 
-  const nextStep = () => setStep((s) => Math.min(s + 1, 5));
+  const requireLoginForDetails = () => {
+    try {
+      sessionStorage.setItem(
+        DRAFT_KEY,
+        JSON.stringify({
+          mediumId: medium.id,
+          sizeId: size.id,
+          frameId: frame.id,
+          resumeStep: 4,
+        })
+      );
+    } catch {
+      // Ignore storage errors
+    }
+    window.dispatchEvent(
+      new CustomEvent('mudra-require-login', {
+        detail: {
+          returnTo: 'commissions',
+          reason: 'Please sign in or create an account before entering your details so we can pre-fill and verify your info.',
+        },
+      })
+    );
+  };
+
+  const nextStep = () => {
+    if (step === 3 && !user) {
+      requireLoginForDetails();
+      return;
+    }
+    setStep((s) => Math.min(s + 1, 5));
+  };
   const prevStep = () => setStep((s) => Math.max(s - 1, 1));
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -316,67 +368,101 @@ export default function CommissionPlanner({ onSuccess }: CommissionPlannerProps)
           </div>
         )}
 
-        {/* STEP 4 – Client details + description + reference */}
+        {/* STEP 4 – Client details + description + reference (requires sign-in first) */}
         {step === 4 && (
-          <div>
-            <h3 style={{ fontFamily: 'var(--font-serif)', fontSize: '1.6rem', color: 'var(--charcoal)', marginBottom: '0.4rem' }}>
-              Step 4: Your Details & Reference
-            </h3>
-            <p style={{ fontSize: '0.8rem', color: 'var(--pencil-gray)', marginBottom: '1.5rem' }}>
-              Tell Mudra about your vision and upload any reference photos.
-            </p>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '1.2rem' }}>
-              <div className="form-field">
-                <label htmlFor="comp-desc">Description / Vision *</label>
-                <textarea
-                  id="comp-desc"
-                  placeholder="Describe your subject, mood, color preferences, any special details..."
-                  value={desc}
-                  onChange={(e) => setDesc(e.target.value)}
-                  style={{ minHeight: '90px' }}
-                  required
-                />
-              </div>
-
-              <div className="form-field">
-                <label>Reference Photo (optional)</label>
-                <div style={{
-                  position: 'relative', border: '2px dashed var(--pencil-border)',
-                  borderRadius: '6px', padding: '1rem 1.2rem', cursor: 'pointer', backgroundColor: 'var(--paper-bg-dark)',
-                }}>
-                  <input
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp,image/gif"
-                    onChange={handleFileChange}
-                    style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', opacity: 0, cursor: 'pointer' }}
+          !user ? (
+            <div className="sketch-border" style={{
+              padding: '2.4rem 1.8rem',
+              backgroundColor: 'var(--paper-bg-dark)',
+              textAlign: 'center',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              gap: '1rem',
+            }}>
+              <h3 style={{ fontFamily: 'var(--font-serif)', fontSize: '1.6rem', color: 'var(--charcoal)' }}>
+                Sign in to Continue
+              </h3>
+              <p style={{ fontSize: '0.84rem', color: 'var(--pencil-gray)', lineHeight: 1.6, maxWidth: '400px' }}>
+                Please sign in or create an account before Step 4 so your verified name, email, and saved phone number are filled automatically.
+              </p>
+              <button
+                type="button"
+                onClick={requireLoginForDetails}
+                className="btn-border"
+                style={{ fontSize: '0.76rem', padding: '0.6rem 1.6rem', backgroundColor: 'var(--charcoal)', color: 'var(--paper-bg)' }}
+              >
+                <span>Sign In / Create Account</span>
+              </button>
+            </div>
+          ) : (
+            <div>
+              <h3 style={{ fontFamily: 'var(--font-serif)', fontSize: '1.6rem', color: 'var(--charcoal)', marginBottom: '0.4rem' }}>
+                Step 4: Your Details & Reference
+              </h3>
+              <p style={{ fontSize: '0.8rem', color: 'var(--pencil-gray)', marginBottom: '1.5rem' }}>
+                Your verified account details are pre-filled below. Add your vision &amp; reference photo to continue.
+              </p>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '1.2rem' }}>
+                <div className="form-field">
+                  <label htmlFor="comp-desc">Description / Vision *</label>
+                  <textarea
+                    id="comp-desc"
+                    placeholder="Describe your subject, mood, color preferences, any special details..."
+                    value={desc}
+                    onChange={(e) => setDesc(e.target.value)}
+                    style={{ minHeight: '90px' }}
+                    required
                   />
-                  <span style={{ fontSize: '0.82rem', color: 'var(--pencil-gray)' }}>
-                    {refImageName ? `✓ Selected: ${refImageName}` : 'Click to Upload Reference Photo (JPG, PNG, WebP, GIF · max 10 MB)'}
-                  </span>
                 </div>
-                {uploadError && (
-                  <span style={{ fontSize: '0.76rem', color: '#C0392B', display: 'block', marginTop: '0.4rem' }}>
-                    {uploadError}
-                  </span>
-                )}
-              </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
                 <div className="form-field">
-                  <label htmlFor="comp-name">Your Name *</label>
-                  <input type="text" id="comp-name" value={clientName} onChange={(e) => setClientName(e.target.value)} required />
+                  <label>Reference Photo (optional)</label>
+                  <div style={{
+                    position: 'relative', border: '2px dashed var(--pencil-border)',
+                    borderRadius: '6px', padding: '1rem 1.2rem', cursor: 'pointer', backgroundColor: 'var(--paper-bg-dark)',
+                  }}>
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp,image/gif"
+                      onChange={handleFileChange}
+                      style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', opacity: 0, cursor: 'pointer' }}
+                    />
+                    <span style={{ fontSize: '0.82rem', color: 'var(--pencil-gray)' }}>
+                      {refImageName ? `✓ Selected: ${refImageName}` : 'Click to Upload Reference Photo (JPG, PNG, WebP, GIF · max 10 MB)'}
+                    </span>
+                  </div>
+                  {uploadError && (
+                    <span style={{ fontSize: '0.76rem', color: '#C0392B', display: 'block', marginTop: '0.4rem' }}>
+                      {uploadError}
+                    </span>
+                  )}
+                </div>
+
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem' }}>
+                  <div className="form-field">
+                    <label htmlFor="comp-name">Your Name *</label>
+                    <input type="text" id="comp-name" value={clientName} onChange={(e) => setClientName(e.target.value)} required />
+                  </div>
+                  <div className="form-field">
+                    <label htmlFor="comp-phone">WhatsApp / Phone *</label>
+                    <input type="tel" id="comp-phone" placeholder="+91..." value={clientPhone} onChange={(e) => setClientPhone(e.target.value)} required />
+                  </div>
                 </div>
                 <div className="form-field">
-                  <label htmlFor="comp-phone">WhatsApp / Phone *</label>
-                  <input type="tel" id="comp-phone" placeholder="+91..." value={clientPhone} onChange={(e) => setClientPhone(e.target.value)} required />
+                  <label htmlFor="comp-email">Verified Email Address *</label>
+                  <input
+                    type="email"
+                    id="comp-email"
+                    value={user.email || clientEmail}
+                    readOnly
+                    required
+                    style={{ opacity: 0.82, cursor: 'not-allowed' }}
+                  />
                 </div>
-              </div>
-              <div className="form-field">
-                <label htmlFor="comp-email">Email Address *</label>
-                <input type="email" id="comp-email" value={clientEmail} onChange={(e) => setClientEmail(e.target.value)} required />
               </div>
             </div>
-          </div>
+          )
         )}
 
         {/* STEP 5 – Review & confirm */}
@@ -465,10 +551,10 @@ export default function CommissionPlanner({ onSuccess }: CommissionPlannerProps)
               type="button"
               onClick={nextStep}
               className="btn-border"
-              disabled={step === 4 && (!clientName || !clientEmail || !clientPhone || !desc)}
-              style={{ opacity: step === 4 && (!clientName || !clientEmail || !clientPhone || !desc) ? 0.5 : 1 }}
+              disabled={step === 4 && (!user || !clientName || !(user?.email || clientEmail) || !clientPhone || !desc)}
+              style={{ opacity: step === 4 && (!user || !clientName || !(user?.email || clientEmail) || !clientPhone || !desc) ? 0.5 : 1 }}
             >
-              <span>Next →</span>
+              <span>{step === 3 && !user ? 'Sign In to Continue →' : 'Next →'}</span>
             </button>
           ) : (
             <button type="submit" className="btn-border" disabled={submitting || !user} style={{ opacity: !user ? 0.5 : 1 }}>
