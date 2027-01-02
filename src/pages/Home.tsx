@@ -1,9 +1,10 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { SketchImagePlaceholder } from './Services';
 import Testimonials from '@/components/Testimonials';
 import Hero3DShowcase from '@/components/Hero3DShowcase';
+import StatsGridCanvas from '@/components/StatsGridCanvas';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -18,6 +19,18 @@ const stats = [
 
 export default function Home({ onNav, artworks }: { onNav: (p: string) => void; artworks: Artwork[] }) {
   const featuredArtworks = artworks.filter(art => art.featured);
+  const [isNight, setIsNight] = useState(false);
+  const [scrollPct, setScrollPct] = useState(0);
+
+  useEffect(() => {
+    const onScroll = () => {
+      const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      setScrollPct(Math.min(100, (window.scrollY / max) * 100));
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   const heroRef    = useRef<HTMLElement>(null);
   const titleRef   = useRef<HTMLHeadingElement>(null);
@@ -66,6 +79,22 @@ export default function Home({ onNav, artworks }: { onNav: (p: string) => void; 
 
   return (
     <div>
+      {/* Scroll progress paintbrush line (does not alter Navbar) */}
+      <div
+        aria-hidden="true"
+        style={{
+          position: 'fixed',
+          top: '72px',
+          left: 0,
+          height: '2.5px',
+          width: `${scrollPct}%`,
+          zIndex: 45,
+          background: 'linear-gradient(90deg, #C48B44 0%, #A84E37 55%, #2A2A2A 100%)',
+          pointerEvents: 'none',
+          transition: 'width 0.06s linear',
+        }}
+      />
+
       {/* HERO SECTION (full-screen animated nature canvas, fits strictly above marquee) */}
       <section 
         id="hero-section"
@@ -81,12 +110,43 @@ export default function Home({ onNav, artworks }: { onNav: (p: string) => void; 
           zIndex: 2,
         }}
       >
-        {/* Full-bleed living nature canvas background with 44% left veil */}
-        <Hero3DShowcase artworks={artworks} onExplore={() => onNav('gallery')} />
+        {/* Full-bleed living nature canvas background (Day / Night) */}
+        <Hero3DShowcase artworks={artworks} onExplore={() => onNav('gallery')} isNight={isNight} />
+
+        {/* Day / Night toggle pill */}
+        <button
+          type="button"
+          onClick={() => setIsNight((n) => !n)}
+          aria-label="Toggle day or night mode"
+          style={{
+            position: 'absolute',
+            top: '1.4rem',
+            right: '2rem',
+            zIndex: 5,
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '0.45rem',
+            padding: '0.42rem 0.95rem',
+            borderRadius: '999px',
+            border: isNight ? '1.2px solid rgba(255, 232, 178, 0.38)' : '1.2px solid rgba(58, 58, 58, 0.32)',
+            backgroundColor: isNight ? 'rgba(22, 28, 46, 0.72)' : 'rgba(250, 246, 238, 0.78)',
+            backdropFilter: 'blur(8px)',
+            color: isNight ? '#F7E9C8' : 'var(--charcoal)',
+            fontSize: '0.64rem',
+            fontWeight: 600,
+            letterSpacing: '0.14em',
+            textTransform: 'uppercase',
+            cursor: 'pointer',
+            transition: 'all 0.35s ease',
+          }}
+        >
+          <span>{isNight ? '☀️' : '🌙'}</span>
+          <span>{isNight ? 'Golden Day' : 'Night Sky'}</span>
+        </button>
 
         {/* Left Side Intro Text */}
         <div style={{ position: 'relative', zIndex: 3, maxWidth: '780px', padding: '1.5rem 4rem' }}>
-          <p ref={eyebrowRef} className="eyebrow" style={{ marginBottom: '1.15rem', opacity: 0, transform: 'translateY(15px)', color: '#4A433C' }}>
+          <p ref={eyebrowRef} className="eyebrow" style={{ marginBottom: '1.15rem', opacity: 0, transform: 'translateY(15px)', color: isNight ? 'rgba(247, 233, 200, 0.86)' : '#4A433C', transition: 'color 0.5s ease' }}>
             ArtMystery · Mudra Tailor — Contemporary Fine Art
           </p>
 
@@ -96,14 +156,15 @@ export default function Home({ onNav, artworks }: { onNav: (p: string) => void; 
             fontWeight: 700,
             lineHeight: 1.03,
             marginBottom: '1.35rem',
-            color: 'var(--charcoal)',
-            textShadow: '0 2px 18px rgba(250, 246, 238, 0.55)',
+            color: isNight ? '#FAF6EE' : 'var(--charcoal)',
+            textShadow: isNight ? '0 4px 26px rgba(10, 12, 22, 0.75)' : '0 2px 18px rgba(250, 246, 238, 0.55)',
+            transition: 'color 0.5s ease, text-shadow 0.5s ease',
           }}>
             <span style={{ display: 'block', overflow: 'hidden', paddingBottom: '0.2em', marginBottom: '-0.2em' }}>
               <span className="char-line" style={{ display: 'block', transform: 'translateY(115%)', whiteSpace: 'nowrap' }}>Capturing life</span>
             </span>
             <span style={{ display: 'block', overflow: 'hidden', paddingBottom: '0.2em', marginBottom: '-0.2em' }}>
-              <span className="char-line" style={{ display: 'block', transform: 'translateY(115%)', fontStyle: 'italic', color: '#5C554E', whiteSpace: 'nowrap' }}>where carbon</span>
+              <span className="char-line" style={{ display: 'block', transform: 'translateY(115%)', fontStyle: 'italic', color: isNight ? '#F0C987' : '#5C554E', whiteSpace: 'nowrap', transition: 'color 0.5s ease' }}>where carbon</span>
             </span>
             <span style={{ display: 'block', overflow: 'hidden', paddingBottom: '0.2em', marginBottom: '-0.2em' }}>
               <span className="char-line" style={{ display: 'block', transform: 'translateY(115%)', whiteSpace: 'nowrap' }}>meets the light.</span>
@@ -112,21 +173,22 @@ export default function Home({ onNav, artworks }: { onNav: (p: string) => void; 
 
           <p ref={subRef} style={{
             fontSize: 'clamp(0.88rem, 1.1vw, 0.98rem)',
-            color: '#3F3933',
+            color: isNight ? 'rgba(243, 236, 224, 0.88)' : '#3F3933',
             opacity: 0,
             transform: 'translateY(15px)',
             marginBottom: '1.75rem',
             lineHeight: 1.65,
-            maxWidth: '510px'
+            maxWidth: '510px',
+            transition: 'color 0.5s ease',
           }}>
             An organic notebook of custom paintings, portraits, and sketches crafted from warm ochres, siennas, and raw graphite.
           </p>
 
           <div ref={btnGroupRef} className="hero-btn-group" style={{ display: 'flex', gap: '1.15rem', opacity: 0, transform: 'translateY(15px)', flexWrap: 'wrap' }}>
-            <button onClick={() => onNav('gallery')} className="btn-border" style={{ backgroundColor: 'rgba(250, 246, 238, 0.78)', backdropFilter: 'blur(6px)' }}>
+            <button onClick={() => onNav('gallery')} className="btn-border" style={{ backgroundColor: isNight ? 'rgba(22, 28, 46, 0.65)' : 'rgba(250, 246, 238, 0.78)', color: isNight ? '#FAF6EE' : 'var(--charcoal)', borderColor: isNight ? 'rgba(250, 246, 238, 0.72)' : undefined, backdropFilter: 'blur(6px)' }}>
               <span>Collection</span>
             </button>
-            <button onClick={() => onNav('commissions')} className="btn-border" style={{ borderStyle: 'dashed', backgroundColor: 'rgba(250, 246, 238, 0.78)', backdropFilter: 'blur(6px)' }}>
+            <button onClick={() => onNav('commissions')} className="btn-border" style={{ borderStyle: 'dashed', backgroundColor: isNight ? 'rgba(22, 28, 46, 0.65)' : 'rgba(250, 246, 238, 0.78)', color: isNight ? '#FAF6EE' : 'var(--charcoal)', borderColor: isNight ? 'rgba(250, 246, 238, 0.72)' : undefined, backdropFilter: 'blur(6px)' }}>
               <span>Commission</span>
             </button>
           </div>
@@ -243,16 +305,21 @@ export default function Home({ onNav, artworks }: { onNav: (p: string) => void; 
         </div>
       </section>
 
-      {/* STATS SECTION */}
+      {/* STATS SECTION with subtle parallax drafting grid & graphite dust canvas */}
       <section ref={statsRef} className="stats-section" style={{
+        position: 'relative',
+        overflow: 'hidden',
         display: 'grid',
         gridTemplateColumns: 'repeat(4, 1fr)',
         borderTop: '2px solid var(--pencil-border)',
         borderBottom: '2px solid var(--pencil-border)',
         backgroundColor: 'var(--paper-bg-dark)'
       }}>
+        <StatsGridCanvas />
         {stats.map((s, i) => (
           <div key={i} className="stat-box" style={{
+            position: 'relative',
+            zIndex: 1,
             padding: '3rem 1.5rem',
             textAlign: 'center',
             borderRight: i < 3 ? '1px solid var(--soft-beige)' : 'none',
