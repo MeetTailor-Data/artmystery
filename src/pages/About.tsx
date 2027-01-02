@@ -3,6 +3,7 @@ import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { SketchImagePlaceholder } from './Services';
 import PaintCanvas from '@/components/PaintCanvas';
+import StatsGridCanvas from '@/components/StatsGridCanvas';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -180,7 +181,20 @@ export default function About() {
         padding: '3rem 4rem 3rem',
         borderBottom: '2px solid var(--pencil-border)',
         overflow: 'hidden',
+        background: 'linear-gradient(135deg, #F6EFE2 0%, #F2E7D5 55%, #EADBC4 100%)',
       }}>
+        <StatsGridCanvas />
+        <div
+          aria-hidden="true"
+          style={{
+            position: 'absolute',
+            inset: 0,
+            pointerEvents: 'none',
+            zIndex: 0,
+            background:
+              'radial-gradient(ellipse 46% 70% at 85% 40%, rgba(212, 168, 114, 0.24) 0%, transparent 72%), radial-gradient(ellipse 40% 55% at 12% 85%, rgba(168, 108, 72, 0.14) 0%, transparent 70%)',
+          }}
+        />
         {/* Dynamic watercolor blobs & artist sketch */}
         <div className="hero-artwork-bg" style={{
           position: 'absolute',
@@ -215,15 +229,34 @@ export default function About() {
         </div>
       </section>
 
-      {/* ABOUT CONTENT */}
-      <div className="about-grid" style={{
-        display: 'grid',
-        gridTemplateColumns: '1fr 1.2fr',
-        gap: '4.5rem',
-        padding: '6rem 4rem',
-        maxWidth: 1200,
-        margin: '0 auto',
+      {/* ABOUT CONTENT with full-bleed warm gallery wash & parallax drafting grid */}
+      <div style={{
+        position: 'relative',
+        overflow: 'hidden',
+        background: 'linear-gradient(180deg, #FAF6EE 0%, #F3EADF 50%, #FAF6EE 100%)',
       }}>
+        <StatsGridCanvas />
+        <div
+          aria-hidden="true"
+          style={{
+            position: 'absolute',
+            inset: 0,
+            pointerEvents: 'none',
+            zIndex: 0,
+            background:
+              'radial-gradient(ellipse 44% 48% at 8% 30%, rgba(212, 168, 114, 0.16) 0%, transparent 72%), radial-gradient(ellipse 46% 52% at 92% 72%, rgba(168, 108, 72, 0.13) 0%, transparent 72%)',
+          }}
+        />
+        <div className="about-grid" style={{
+          position: 'relative',
+          zIndex: 2,
+          display: 'grid',
+          gridTemplateColumns: '1fr 1.2fr',
+          gap: '4.5rem',
+          padding: '6rem 4rem',
+          maxWidth: 1200,
+          margin: '0 auto',
+        }}>
         {/* Double Sketch Frame Image Placeholder */}
         <div className="ab-portrait" style={{ position: 'relative' }}>
           <div className="sketch-border-double" style={{ padding: '0.8rem', backgroundColor: 'var(--paper-bg-dark)' }}>
@@ -303,14 +336,18 @@ export default function About() {
             ))}
           </div>
         </div>
+        </div>
       </div>
 
       {/* EXHIBITIONS */}
-      <section className="exhibitions section-padding" style={{
+      <section className="exhibitions" style={{
+        position: 'relative',
+        overflow: 'hidden',
         borderTop: '2px solid var(--pencil-border)',
-        maxWidth: 1200,
-        margin: '0 auto',
+        backgroundColor: 'var(--paper-bg-dark)',
+        backgroundImage: 'radial-gradient(ellipse 52% 65% at 82% 35%, rgba(196, 164, 124, 0.18) 0%, transparent 72%), radial-gradient(ellipse 42% 55% at 15% 75%, rgba(122, 77, 43, 0.1) 0%, transparent 72%)',
       }}>
+        <div className="section-padding" style={{ maxWidth: 1200, margin: '0 auto', position: 'relative', zIndex: 2 }}>
         <h2 style={{
           fontFamily: "var(--font-serif)",
           fontSize: 'clamp(2rem, 3.5vw, 2.8rem)',
@@ -352,6 +389,7 @@ export default function About() {
             </div>
           </div>
         ))}
+        </div>
       </section>
       
       <style>{`
