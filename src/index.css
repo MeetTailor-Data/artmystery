@@ -69,6 +69,22 @@ body::before {
   background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
 }
 
+/* Universal dark-mode contrast polish for inputs, dropdowns & hero washes */
+html.dark input,
+html.dark textarea,
+html.dark select {
+  color: var(--charcoal);
+  background-color: transparent;
+}
+html.dark select option {
+  background-color: var(--paper-bg-dark);
+  color: var(--charcoal);
+}
+html.dark .sketch-shadow,
+html.dark .sketch-shadow-hover:hover {
+  box-shadow: 5px 5px 0 rgba(0, 0, 0, 0.55);
+}
+
 /* Custom scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
