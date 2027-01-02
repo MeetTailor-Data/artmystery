@@ -1,17 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
-import { Palette, Check, Sun, Moon } from 'lucide-react';
+import { Palette, Check } from 'lucide-react';
 
 interface PaletteTheme {
   id: string;
   name: string;
   subtitle: string;
   swatches: [string, string, string];
-  lightVars: Record<string, string>;
-  darkVars: Record<string, string>;
+  vars: Record<string, string>;
 }
 
-const PALETTE_KEY = 'mudra_color_palette_v1';
-const MODE_KEY = 'mudra_theme_mode_v1';
+const STORAGE_KEY = 'mudra_color_palette_v1';
 
 const PALETTES: PaletteTheme[] = [
   {
@@ -19,7 +17,7 @@ const PALETTES: PaletteTheme[] = [
     name: 'Parchment',
     subtitle: 'Classic sketchbook',
     swatches: ['#FAF6EE', '#C4A47C', '#2A2A2A'],
-    lightVars: {
+    vars: {
       '--paper-bg': '#FAF6EE',
       '--paper-bg-dark': '#F3ECE0',
       '--paper-lines': '#E5DCCB',
@@ -28,22 +26,13 @@ const PALETTES: PaletteTheme[] = [
       '--soft-beige': '#E6DFCE',
       '--pencil-border': '#3A3A3A',
     },
-    darkVars: {
-      '--paper-bg': '#171513',
-      '--paper-bg-dark': '#211E1A',
-      '--paper-lines': '#312C26',
-      '--charcoal': '#F2ECE1',
-      '--pencil-gray': '#B8AEA0',
-      '--soft-beige': '#352F28',
-      '--pencil-border': '#8A7E6E',
-    },
   },
   {
     id: 'terracotta',
     name: 'Terracotta',
     subtitle: 'Warm clay & espresso',
     swatches: ['#FBF1EB', '#B85A42', '#331F1A'],
-    lightVars: {
+    vars: {
       '--paper-bg': '#FBF1EB',
       '--paper-bg-dark': '#F3DFD3',
       '--paper-lines': '#E5C7B6',
@@ -52,22 +41,13 @@ const PALETTES: PaletteTheme[] = [
       '--soft-beige': '#E8CBB9',
       '--pencil-border': '#5A3328',
     },
-    darkVars: {
-      '--paper-bg': '#1A1210',
-      '--paper-bg-dark': '#261A17',
-      '--paper-lines': '#3A2823',
-      '--charcoal': '#F7EAE3',
-      '--pencil-gray': '#C9A79B',
-      '--soft-beige': '#3D2A24',
-      '--pencil-border': '#A06D5D',
-    },
   },
   {
     id: 'sage',
     name: 'Sage Studio',
     subtitle: 'Botanical olive linen',
     swatches: ['#F4F6F1', '#5E785D', '#1F2A22'],
-    lightVars: {
+    vars: {
       '--paper-bg': '#F4F6F1',
       '--paper-bg-dark': '#E6EBE1',
       '--paper-lines': '#CFD8C7',
@@ -76,22 +56,13 @@ const PALETTES: PaletteTheme[] = [
       '--soft-beige': '#D3DCCB',
       '--pencil-border': '#2E4033',
     },
-    darkVars: {
-      '--paper-bg': '#111613',
-      '--paper-bg-dark': '#1A221D',
-      '--paper-lines': '#29352E',
-      '--charcoal': '#EBF0E9',
-      '--pencil-gray': '#A5B4A8',
-      '--soft-beige': '#2A362E',
-      '--pencil-border': '#6F8874',
-    },
   },
   {
     id: 'indigo',
     name: 'Indigo Ink',
     subtitle: 'Fountain pen on rag',
     swatches: ['#F3F6FA', '#3B5E8C', '#182436'],
-    lightVars: {
+    vars: {
       '--paper-bg': '#F3F6FA',
       '--paper-bg-dark': '#E4EAF2',
       '--paper-lines': '#CBD6E4',
@@ -100,50 +71,34 @@ const PALETTES: PaletteTheme[] = [
       '--soft-beige': '#CFD9E6',
       '--pencil-border': '#24364F',
     },
-    darkVars: {
-      '--paper-bg': '#0F151F',
-      '--paper-bg-dark': '#17202E',
-      '--paper-lines': '#263347',
-      '--charcoal': '#E9EFF7',
-      '--pencil-gray': '#9EB0C7',
-      '--soft-beige': '#263448',
-      '--pencil-border': '#6A83A3',
-    },
   },
 ];
 
-function applyTheme(palette: PaletteTheme, dark: boolean) {
+function applyPalette(palette: PaletteTheme) {
   const root = document.documentElement;
-  const vars = dark ? palette.darkVars : palette.lightVars;
-  Object.entries(vars).forEach(([key, value]) => {
+  Object.entries(palette.vars).forEach(([key, value]) => {
     root.style.setProperty(key, value);
   });
-  root.classList.toggle('dark', dark);
-  root.setAttribute('data-theme', dark ? 'dark' : 'light');
 }
 
 export default function PaletteSwitcher() {
   const [open, setOpen] = useState(false);
   const [activeId, setActiveId] = useState<string>('parchment');
-  const [isDark, setIsDark] = useState<boolean>(false);
   const boxRef = useRef<HTMLDivElement>(null);
 
-  // Restore saved palette + mode on load
+  // Restore saved palette on initial load
   useEffect(() => {
     try {
-      const savedPalette = localStorage.getItem(PALETTE_KEY);
-      const savedMode = localStorage.getItem(MODE_KEY);
-      const found = PALETTES.find((p) => p.id === savedPalette) || PALETTES[0];
-      const dark = savedMode === 'dark';
+      const saved = localStorage.getItem(STORAGE_KEY);
+      const found = PALETTES.find((p) => p.id === saved) || PALETTES[0];
       setActiveId(found.id);
-      setIsDark(dark);
-      applyTheme(found, dark);
+      applyPalette(found);
     } catch {
-      applyTheme(PALETTES[0], false);
+      applyPalette(PALETTES[0]);
     }
   }, []);
 
-  // Close popover on outside click
+  // Close popover when clicking outside
   useEffect(() => {
     if (!open) return;
     const onDown = (e: MouseEvent) => {
@@ -157,25 +112,13 @@ export default function PaletteSwitcher() {
 
   const selectPalette = (palette: PaletteTheme) => {
     setActiveId(palette.id);
-    applyTheme(palette, isDark);
+    applyPalette(palette);
     try {
-      localStorage.setItem(PALETTE_KEY, palette.id);
+      localStorage.setItem(STORAGE_KEY, palette.id);
     } catch {
-      // Ignore storage errors
+      // Ignore storage errors (private mode / quota)
     }
     setOpen(false);
-  };
-
-  const toggleDarkMode = () => {
-    const nextDark = !isDark;
-    const active = PALETTES.find((p) => p.id === activeId) || PALETTES[0];
-    setIsDark(nextDark);
-    applyTheme(active, nextDark);
-    try {
-      localStorage.setItem(MODE_KEY, nextDark ? 'dark' : 'light');
-    } catch {
-      // Ignore storage errors
-    }
   };
 
   const active = PALETTES.find((p) => p.id === activeId) || PALETTES[0];
@@ -202,11 +145,11 @@ export default function PaletteSwitcher() {
           aria-label="Choose website color palette"
           className="sketch-border palette-switcher-menu"
           style={{
-            width: '232px',
+            width: '228px',
             maxWidth: 'calc(100vw - 2rem)',
             padding: '0.75rem',
             backgroundColor: 'var(--paper-bg)',
-            boxShadow: '0 16px 36px rgba(0, 0, 0, 0.28)',
+            boxShadow: '0 16px 36px rgba(0, 0, 0, 0.18)',
             display: 'flex',
             flexDirection: 'column',
             gap: '0.4rem',
@@ -257,6 +200,7 @@ export default function PaletteSwitcher() {
                 }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', minWidth: 0 }}>
+                  {/* 3-dot swatch strip */}
                   <div style={{ display: 'flex', alignItems: 'center', flexShrink: 0 }}>
                     {p.swatches.map((hex, i) => (
                       <span
@@ -266,7 +210,7 @@ export default function PaletteSwitcher() {
                           height: '14px',
                           borderRadius: '50%',
                           backgroundColor: hex,
-                          border: '1px solid rgba(128,128,128,0.35)',
+                          border: '1px solid rgba(0,0,0,0.18)',
                           marginLeft: i === 0 ? 0 : '-5px',
                           display: 'inline-block',
                         }}
@@ -289,96 +233,68 @@ export default function PaletteSwitcher() {
         </div>
       )}
 
-      {/* Floating bottom-left pill row: 1-click Dark Mode + Palette picker */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-        <button
-          type="button"
-          className="theme-mode-btn"
-          aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-          title={isDark ? 'Light mode' : 'Dark mode'}
-          onClick={toggleDarkMode}
-          style={{
-            width: '38px',
-            height: '38px',
-            borderRadius: '999px',
-            border: '1.5px solid var(--pencil-border)',
-            backgroundColor: 'var(--paper-bg)',
-            color: 'var(--charcoal)',
-            boxShadow: '0 8px 22px rgba(0, 0, 0, 0.16)',
-            cursor: 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            transition: 'transform 0.2s ease, background-color 0.25s ease, color 0.25s ease',
-          }}
-        >
-          {isDark ? <Sun size={16} strokeWidth={1.9} /> : <Moon size={16} strokeWidth={1.9} />}
-        </button>
-
-        <button
-          type="button"
-          className="palette-switcher-btn"
-          aria-label="Change color palette"
-          aria-expanded={open}
-          onClick={() => setOpen((v) => !v)}
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '0.45rem',
-            height: '38px',
-            padding: '0 0.85rem',
-            borderRadius: '999px',
-            border: '1.5px solid var(--pencil-border)',
-            backgroundColor: 'var(--paper-bg)',
-            color: 'var(--charcoal)',
-            boxShadow: '0 8px 22px rgba(0, 0, 0, 0.16)',
-            cursor: 'pointer',
-            fontSize: '0.68rem',
-            fontWeight: 600,
-            letterSpacing: '0.08em',
-            textTransform: 'uppercase',
-            transition: 'transform 0.2s ease, box-shadow 0.2s ease, background-color 0.25s ease',
-          }}
-        >
-          <Palette size={15} strokeWidth={1.8} />
-          <span style={{ display: 'inline-flex', alignItems: 'center' }}>
-            {active.swatches.map((hex, i) => (
-              <span
-                key={hex}
-                style={{
-                  width: '10px',
-                  height: '10px',
-                  borderRadius: '50%',
-                  backgroundColor: hex,
-                  border: '1px solid rgba(128,128,128,0.35)',
-                  marginLeft: i === 0 ? 0 : '-3px',
-                }}
-              />
-            ))}
-          </span>
-        </button>
-      </div>
+      {/* Compact floating palette trigger pill */}
+      <button
+        type="button"
+        className="palette-switcher-btn"
+        aria-label="Change color palette"
+        aria-expanded={open}
+        onClick={() => setOpen((v) => !v)}
+        style={{
+          display: 'inline-flex',
+          alignItems: 'center',
+          gap: '0.45rem',
+          padding: '0.52rem 0.9rem',
+          borderRadius: '999px',
+          border: '1.5px solid var(--pencil-border)',
+          backgroundColor: 'var(--paper-bg)',
+          color: 'var(--charcoal)',
+          boxShadow: '0 8px 22px rgba(0, 0, 0, 0.14)',
+          cursor: 'pointer',
+          fontSize: '0.68rem',
+          fontWeight: 600,
+          letterSpacing: '0.08em',
+          textTransform: 'uppercase',
+          transition: 'transform 0.2s ease, box-shadow 0.2s ease',
+        }}
+        onMouseEnter={(e) => {
+          e.currentTarget.style.transform = 'translateY(-2px)';
+          e.currentTarget.style.boxShadow = '0 12px 26px rgba(0, 0, 0, 0.18)';
+        }}
+        onMouseLeave={(e) => {
+          e.currentTarget.style.transform = 'translateY(0)';
+          e.currentTarget.style.boxShadow = '0 8px 22px rgba(0, 0, 0, 0.14)';
+        }}
+      >
+        <Palette size={15} strokeWidth={1.8} />
+        <span style={{ display: 'inline-flex', alignItems: 'center' }}>
+          {active.swatches.map((hex, i) => (
+            <span
+              key={hex}
+              style={{
+                width: '10px',
+                height: '10px',
+                borderRadius: '50%',
+                backgroundColor: hex,
+                border: '1px solid rgba(0,0,0,0.2)',
+                marginLeft: i === 0 ? 0 : '-3px',
+              }}
+            />
+          ))}
+        </span>
+      </button>
 
       <style>{`
-        .theme-mode-btn:hover,
-        .palette-switcher-btn:hover {
-          transform: translateY(-2px);
-        }
         @media (max-width: 640px) {
           .palette-switcher-root {
             left: 0.85rem !important;
             bottom: 0.85rem !important;
           }
-          .theme-mode-btn {
-            width: 36px !important;
-            height: 36px !important;
-          }
           .palette-switcher-btn {
-            height: 36px !important;
-            padding: 0 0.68rem !important;
+            padding: 0.48rem 0.72rem !important;
           }
           .palette-switcher-menu {
-            width: 214px !important;
+            width: 210px !important;
           }
         }
       `}</style>
